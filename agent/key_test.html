@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Key 测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 480px;
+            padding: 40px;
+        }
+        h1 {
+            color: #333;
+            font-size: 22px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .subtitle {
+            color: #888;
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+            background: #fff;
+        }
+        input { font-family: monospace; }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+        .hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .btn-row .btn { flex: 1; }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+        .btn-save {
+            background: #10b981;
+            color: #fff;
+        }
+        .btn-save:hover:not(:disabled) {
+            background: #059669;
+        }
+        .btn-save.saved {
+            background: #059669;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(102,126,234,0.4);
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+        .status.success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            display: block;
+        }
+        .status.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            display: block;
+        }
+        .status.loading {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            display: block;
+        }
+        .result {
+            margin-top: 12px;
+            padding: 14px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            font-size: 13px;
+            color: #374151;
+            white-space: pre-wrap;
+            word-break: break-word;
+            display: none;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .result.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Key 测试</h1>
+        <p class="subtitle">选择服务商、填入 Key 并点击测试</p>
+        <p style="text-align:center;margin-top:4px;"><a href="code_gen.html" style="color:#667eea;font-size:13px;text-decoration:none;">← 返回代码生成</a></p>
+
+        <div class="form-group">
+            <label for="provider">服务商</label>
+            <select id="provider">
+                <option value="openai">OpenAI</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="anthropic">Anthropic (Claude)</option>
+                <option value="custom">自定义</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="apiKey">API Key</label>
+            <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" />
+            <p class="hint">Key 仅在浏览器本地使用，不会上传到任何服务器</p>
+        </div>
+
+        <div class="form-group">
+            <label for="baseUrl">Base URL</label>
+            <input type="text" id="baseUrl" placeholder="https://api.openai.com/v1" />
+        </div>
+
+        <div class="form-group">
+            <label for="model">模型</label>
+            <input type="text" id="model" placeholder="gpt-3.5-turbo" />
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-primary" id="testBtn" onclick="testKey()">测试 Key</button>
+            <button class="btn btn-save" id="saveBtn" onclick="saveConfig()">保存配置</button>
+        </div>
+
+        <div class="status" id="status"></div>
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        const TEST_PROMPT = '请回复"Key有效，测试通过"这八个字，不要回复其他内容。';
+
+        const providerDefaults = {
+            openai:    { baseUrl: 'https://api.openai.com/v1',    model: 'gpt-3.5-turbo' },
+            deepseek:  { baseUrl: 'https://api.deepseek.com/v1',  model: 'deepseek-chat' },
+            anthropic: { baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-20241022' },
+            custom:    { baseUrl: '', model: '' }
+        };
+
+        document.getElementById('provider').addEventListener('change', function (e) {
+            const cfg = providerDefaults[e.target.value];
+            document.getElementById('baseUrl').value = cfg.baseUrl;
+            document.getElementById('model').value = cfg.model;
+        });
+
+        // 加载已保存的配置
+        (function loadSavedConfig() {
+            const saved = localStorage.getItem('ai_config');
+            if (!saved) return;
+            try {
+                const cfg = JSON.parse(saved);
+                document.getElementById('provider').value = cfg.provider || 'openai';
+                document.getElementById('apiKey').value = cfg.apiKey || '';
+                document.getElementById('baseUrl').value = cfg.baseUrl || providerDefaults.openai.baseUrl;
+                document.getElementById('model').value = cfg.model || providerDefaults.openai.model;
+            } catch (e) { /* ignore */ }
+        })();
+
+        if (!document.getElementById('baseUrl').value) {
+            document.getElementById('baseUrl').value = providerDefaults.openai.baseUrl;
+        }
+        if (!document.getElementById('model').value) {
+            document.getElementById('model').value = providerDefaults.openai.model;
+        }
+
+        function saveConfig() {
+            const config = {
+                provider: document.getElementById('provider').value,
+                apiKey: document.getElementById('apiKey').value.trim(),
+                baseUrl: document.getElementById('baseUrl').value.trim(),
+                model: document.getElementById('model').value.trim()
+            };
+            if (!config.apiKey) { setStatus('error', '请先填入 API Key'); return; }
+            if (!config.baseUrl) { setStatus('error', '请输入 Base URL'); return; }
+            if (!config.model)   { setStatus('error', '请输入模型名称'); return; }
+            localStorage.setItem('ai_config', JSON.stringify(config));
+            const btn = document.getElementById('saveBtn');
+            btn.textContent = '已保存';
+            btn.classList.add('saved');
+            setStatus('success', '配置已保存到本地，可在代码生成页面使用');
+            setTimeout(() => { btn.textContent = '保存配置'; btn.classList.remove('saved'); }, 2000);
+        }
+
+        function setStatus(type, msg) {
+            const el = document.getElementById('status');
+            el.className = 'status ' + type;
+            el.textContent = msg;
+        }
+
+        function setResult(content) {
+            const el = document.getElementById('result');
+            el.textContent = content;
+            el.classList.add('show');
+        }
+
+        async function testKey() {
+            const apiKey  = document.getElementById('apiKey').value.trim();
+            const baseUrl = document.getElementById('baseUrl').value.trim();
+            const model   = document.getElementById('model').value.trim();
+            const provider = document.getElementById('provider').value;
+            const btn = document.getElementById('testBtn');
+
+            if (!apiKey) { setStatus('error', '请输入 API Key'); return; }
+            if (!baseUrl) { setStatus('error', '请输入 Base URL'); return; }
+            if (!model)   { setStatus('error', '请输入模型名称'); return; }
+
+            btn.disabled = true;
+            document.getElementById('result').classList.remove('show');
+            setStatus('loading', '正在验证 Key...');
+
+            try {
+                let res;
+                if (provider === 'anthropic') {
+                    const url = baseUrl.replace(/\/$/, '') + '/messages';
+                    res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-api-key': apiKey,
+                            'anthropic-version': '2023-06-01',
+                            'anthropic-dangerous-direct-browser-access': 'true'
+                        },
+                        body: JSON.stringify({
+                            model: model,
+                            max_tokens: 50,
+                            messages: [{ role: 'user', content: TEST_PROMPT }]
+                        })
+                    });
+                } else {
+                    const url = baseUrl.replace(/\/$/, '') + '/chat/completions';
+                    res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + apiKey
+                        },
+                        body: JSON.stringify({
+                            model: model,
+                            messages: [{ role: 'user', content: TEST_PROMPT }],
+                            max_tokens: 50
+                        })
+                    });
+                }
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    const msg = data.error?.message || data.error?.type || JSON.stringify(data);
+                    setStatus('error', 'Key 无效（HTTP ' + res.status + '）：' + msg);
+                    setResult(JSON.stringify(data, null, 2));
+                    return;
+                }
+
+                let reply = '';
+                if (provider === 'anthropic') {
+                    reply = data.content?.map(c => c.text).join('') || '';
+                } else {
+                    reply = data.choices?.[0]?.message?.content || '';
+                }
+                setStatus('success', '✓ Key 有效！');
+                setResult(reply);
+            } catch (err) {
+                setStatus('error', '请求异常：' + err.message);
+                setResult(err.stack || err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

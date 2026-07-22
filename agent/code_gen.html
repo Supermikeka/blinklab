@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>单片机代码生成</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 4px; }
+        .header p { font-size: 14px; color: #aab; }
+        .header a {
+            color: #7c8aff;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .header a:hover { text-decoration: underline; }
+        .main {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            align-items: flex-start;
+        }
+        .panel {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .panel-left {
+            width: 390px;
+            flex-shrink: 0;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+        .panel-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+        }
+        .panel h2 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            color: #555;
+            font-size: 13px;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+            background: #fff;
+            transition: border-color 0.2s;
+        }
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        .component-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .component-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 7px;
+            border: 1px solid #e5e7eb;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #555;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .component-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .component-item.selected {
+            border-color: #667eea;
+            background: #eef0ff;
+            color: #4f46e5;
+            font-weight: 500;
+        }
+        .component-item input { display: none; }
+        .pin-config {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px;
+            display: none;
+        }
+        .pin-config.show { display: block; }
+        .pin-config .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .pin-component {
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed #eee;
+        }
+        .pin-component:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .pin-comp-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #4f46e5;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .pin-clear-btn {
+            font-size: 11px;
+            color: #999;
+            cursor: pointer;
+            padding: 1px 6px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            background: #fff;
+            transition: all 0.15s;
+        }
+        .pin-clear-btn:hover {
+            color: #ef4444;
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+        .pin-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 3px;
+        }
+        .pin-row:last-child { margin-bottom: 0; }
+        .pin-label {
+            font-size: 11px;
+            color: #888;
+            width: 72px;
+            flex-shrink: 0;
+        }
+        .pin-type-tag {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            flex-shrink: 0;
+            width: 52px;
+            text-align: center;
+        }
+        .pin-type-tag.dout { background: #dbeafe; color: #1e40af; }
+        .pin-type-tag.din { background: #fef3c7; color: #92400e; }
+        .pin-type-tag.dinout { background: #fce7f3; color: #9d174d; }
+        .pin-type-tag.ain { background: #d1fae5; color: #065f46; }
+        .pin-type-tag.i2c { background: #e0e7ff; color: #3730a3; }
+        .pin-type-tag.pwm { background: #ede9fe; color: #5b21b6; }
+        .pin-input {
+            width: 60px;
+            padding: 4px 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: monospace;
+            text-align: center;
+        }
+        .pin-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        .pin-input.conflict {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+        .conflict-hint {
+            font-size: 11px;
+            color: #ef4444;
+            margin-top: 2px;
+            display: none;
+        }
+        .conflict-hint.show { display: block; }
+        textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 60px;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            width: 100%;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-copy {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 5px;
+            margin-left: auto;
+        }
+        .btn-copy:hover { background: #e5e7eb; }
+        .no-config {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: #92400e;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .no-config a {
+            color: #92400e;
+            font-weight: 600;
+        }
+        .status {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            display: none;
+            margin-top: 10px;
+        }
+        .status.loading {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            display: block;
+        }
+        .status.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            display: block;
+        }
+        .code-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .code-header h2 { margin: 0; border: none; padding: 0; }
+        .code-container {
+            flex: 1;
+            background: #1e1e2e;
+            border-radius: 8px;
+            padding: 16px;
+            overflow: auto;
+            min-height: 200px;
+            font-family: "Fira Code", "Consolas", "Monaco", monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #cdd6f4;
+            white-space: pre-wrap;
+            word-break: break-word;
+            display: none;
+        }
+        .code-container.show { display: block; }
+        .loading-animation {
+            flex: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 2px dashed #e5e7eb;
+            min-height: 200px;
+        }
+        .loading-animation.show { display: flex; }
+        .loading-dots {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: dotBounce 1.4s ease-in-out infinite;
+        }
+        .loading-dots span:nth-child(1) { animation-delay: 0s; }
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .loading-text {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #888;
+        }
+        .code-placeholder {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #aaa;
+            font-size: 14px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 2px dashed #e5e7eb;
+            min-height: 200px;
+        }
+        /* ===== 接线图 Tab + 画布 ===== */
+        .view-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 0;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .view-tab {
+            padding: 8px 18px;
+            font-size: 13px;
+            color: #888;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .view-tab:hover { color: #555; }
+        .view-tab.active {
+            color: #4f46e5;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+        .view-pane { display: none; flex: 1; flex-direction: column; min-height: 0; }
+        .view-pane.active { display: flex; }
+        .wiring-canvas-wrap {
+            flex: 1;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px dashed #e5e7eb;
+            background: #f9fafb;
+            min-height: 300px;
+        }
+        .wiring-canvas-wrap.has-data { border-style: solid; border-color: #e5e7eb; }
+        #wiringCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+        #wiringCanvas.grabbing { cursor: grabbing; }
+        .wiring-hint {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.9);
+            color: #aaa;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            pointer-events: none;
+            border: 1px solid #e5e7eb;
+        }
+        .wiring-legend {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(255,255,255,0.95);
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 10px;
+            color: #666;
+            display: none;
+            line-height: 1.8;
+        }
+        .wiring-legend.show { display: block; }
+        .legend-row { display: flex; align-items: center; gap: 6px; }
+        .legend-line { width: 18px; height: 3px; border-radius: 2px; }
+        .wiring-zoom {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            display: flex;
+            gap: 3px;
+        }
+        .wiring-zoom button {
+            width: 26px;
+            height: 26px;
+            background: rgba(255,255,255,0.95);
+            border: 1px solid #ddd;
+            color: #555;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .wiring-zoom button:hover { background: #eee; }
+        .wiring-loading {
+            position: absolute;
+            inset: 0;
+            background: rgba(249,250,251,0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .wiring-loading.show { display: flex; }
+        .wiring-status {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            display: none;
+            margin-top: 6px;
+        }
+        .wiring-status.error { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; white-space: pre-wrap; max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 11px; }
+        .wiring-status.ok { display: block; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        @media (max-width: 800px) {
+            .main { flex-direction: column; }
+            .panel-left { width: 100%; max-height: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>单片机代码生成</h1>
+        <p>选择单片机型号与元件，描述需求，AI 自动生成代码</p>
+        <a href="key_test.html">配置 AI Key →</a>
+    </div>
+
+    <div class="main">
+        <div class="panel panel-left">
+            <h2>硬件配置</h2>
+
+            <div class="form-group">
+                <label for="mcu">单片机型号</label>
+                <select id="mcu">
+                    <optgroup label="Arduino">
+                        <option value="Arduino Uno R3">Arduino Uno R3</option>
+                        <option value="Arduino Mega 2560">Arduino Mega 2560</option>
+                        <option value="Arduino Nano">Arduino Nano</option>
+                    </optgroup>
+                    <optgroup label="ESP 系列">
+                        <option value="ESP32">ESP32</option>
+                        <option value="ESP8266">ESP8266 (NodeMCU)</option>
+                    </optgroup>
+                    <optgroup label="STM32">
+                        <option value="STM32F103C8T6 (Blue Pill)">STM32F103C8T6 (Blue Pill)</option>
+                        <option value="STM32F407VET6">STM32F407VET6</option>
+                    </optgroup>
+                    <optgroup label="树莓派">
+                        <option value="Raspberry Pi Pico">Raspberry Pi Pico</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>外接元件（可多选）</label>
+                <div class="component-grid" id="componentGrid"></div>
+            </div>
+
+            <div class="form-group">
+                <label>引脚配置（留空由 AI 自动分配）</label>
+                <div class="pin-config" id="pinConfig">
+                    <div class="section-title">已选元件引脚</div>
+                    <div id="pinConfigContent"></div>
+                    <div class="conflict-hint" id="conflictHint"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="requirement">功能需求描述</label>
+                <textarea id="requirement" placeholder="例如：按下按钮后 LED 闪烁 3 次，每次间隔 500ms，然后蜂鸣器响一声..."></textarea>
+            </div>
+
+            <div id="noConfigWarning" class="no-config" style="display:none;">
+                请先在 <a href="key_test.html">AI Key 配置页</a> 保存配置后再使用代码生成功能。
+            </div>
+
+            <button class="btn btn-primary" id="genBtn" onclick="generateCode()">生成代码 + 接线图</button>
+            <div class="status" id="status"></div>
+        </div>
+
+        <div class="panel panel-right" style="overflow-y:auto;">
+            <!-- 代码区 -->
+            <div class="code-header">
+                <h2>生成的代码</h2>
+                <button class="btn btn-copy" id="copyBtn" onclick="copyCode()" style="display:none;">复制代码</button>
+            </div>
+            <div class="code-container" id="codeContainer"></div>
+            <div class="loading-animation" id="loadingAnim">
+                <div class="loading-dots" id="loadingDots"><span></span><span></span><span></span></div>
+                <div class="loading-text">AI 正在生成代码</div>
+            </div>
+            <div class="code-placeholder" id="codePlaceholder">点击左侧「生成代码 + 接线图」按钮，AI 将输出代码和接线方案</div>
+
+            <!-- 接线图区（紧跟代码下方） -->
+            <div id="wiringSection" style="display:none; margin-top:16px; border-top:2px solid #e5e7eb; padding-top:12px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                    <h2 style="font-size:15px; color:#333; border:none; padding:0; margin:0;">接线图</h2>
+                    <button class="btn btn-copy" id="wiringCopyBtn" onclick="copyWiringJson()" style="display:none;">复制 JSON</button>
+                </div>
+                <div class="wiring-canvas-wrap has-data" id="wiringWrap" style="height:360px;">
+                    <svg id="wiringCanvas"></svg>
+                    <div class="wiring-legend" id="wiringLegend">
+                        <div class="legend-row"><span class="legend-line" style="background:#22c55e;"></span> 电源</div>
+                        <div class="legend-row"><span class="legend-line" style="background:#64748b;"></span> 地线</div>
+                        <div class="legend-row"><span class="legend-line" style="background:#3b82f6;"></span> 数字信号</div>
+                        <div class="legend-row"><span class="legend-line" style="background:#a855f7;"></span> 模拟信号</div>
+                        <div class="legend-row"><span class="legend-line" style="background:#f59e0b;"></span> I2C</div>
+                    </div>
+                    <div class="wiring-hint" id="wiringHint" style="display:none;"></div>
+                    <div class="wiring-zoom">
+                        <button onclick="wiringZoomIn()">+</button>
+                        <button onclick="wiringZoomOut()">−</button>
+                        <button onclick="wiringReset()">⊙</button>
+                    </div>
+                </div>
+                <div class="wiring-status" id="wiringStatus"></div>
+                <div id="wiringNotes" style="margin-top:8px; padding:8px 12px; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; font-size:12px; color:#555; line-height:1.6; display:none;"></div>
+            </div>
+
+            <!-- 接线加载中 -->
+            <div id="wiringLoading" class="loading-animation" style="margin-top:16px; border-top:2px solid #e5e7eb; padding-top:20px; min-height:120px; display:none;">
+                <div class="loading-dots"><span></span><span></span><span></span></div>
+                <div class="loading-text">AI 正在分析接线方案...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 元件引脚定义
+        const COMPONENT_PINS = {
+            led: {
+                name: 'LED 灯',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dout', pwm: true }]
+            },
+            button: {
+                name: '按钮',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'din' }]
+            },
+            buzzer: {
+                name: '蜂鸣器',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dout', pwm: true }]
+            },
+            servo: {
+                name: '舵机 (SG90)',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dout', pwm: true }]
+            },
+            ultrasonic: {
+                name: '超声波 (HC-SR04)',
+                pins: [
+                    { id: 'trig', label: 'TRIG 触发', type: 'dout' },
+                    { id: 'echo', label: 'ECHO 回声', type: 'din' }
+                ]
+            },
+            lcd1602: {
+                name: 'LCD 1602 (I2C)',
+                pins: [
+                    { id: 'sda', label: 'SDA', type: 'i2c' },
+                    { id: 'scl', label: 'SCL', type: 'i2c' }
+                ]
+            },
+            dht11: {
+                name: '温湿度 DHT11',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dinout' }]
+            },
+            relay: {
+                name: '继电器',
+                pins: [{ id: 'pin', label: '控制引脚', type: 'dout' }]
+            },
+            potentiometer: {
+                name: '电位器',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'ain' }]
+            },
+            photoresistor: {
+                name: '光敏电阻',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'ain' }]
+            },
+            rgb_led: {
+                name: 'RGB LED',
+                pins: [
+                    { id: 'r', label: 'R 红色', type: 'dout', pwm: true },
+                    { id: 'g', label: 'G 绿色', type: 'dout', pwm: true },
+                    { id: 'b', label: 'B 蓝色', type: 'dout', pwm: true }
+                ]
+            },
+            motor: {
+                name: '直流电机',
+                pins: [
+                    { id: 'in1', label: 'IN1', type: 'dout' },
+                    { id: 'in2', label: 'IN2', type: 'dout' }
+                ]
+            },
+            ir: {
+                name: '红外接收',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'din' }]
+            },
+            oled: {
+                name: 'OLED 0.96" (SSD1306)',
+                pins: [
+                    { id: 'sda', label: 'SDA', type: 'i2c' },
+                    { id: 'scl', label: 'SCL', type: 'i2c' }
+                ]
+            },
+            joystick: {
+                name: '摇杆模块',
+                pins: [
+                    { id: 'vrx', label: 'VRx 水平', type: 'ain' },
+                    { id: 'vry', label: 'VRy 垂直', type: 'ain' },
+                    { id: 'sw', label: 'SW 按键', type: 'din' }
+                ]
+            },
+            stepper: {
+                name: '步进电机 28BYJ-48',
+                pins: [
+                    { id: 'in1', label: 'IN1', type: 'dout' },
+                    { id: 'in2', label: 'IN2', type: 'dout' },
+                    { id: 'in3', label: 'IN3', type: 'dout' },
+                    { id: 'in4', label: 'IN4', type: 'dout' }
+                ]
+            }
+        };
+
+        const TYPE_LABELS = {
+            dout: '数字输出',
+            din: '数字输入',
+            dinout: '数据',
+            ain: '模拟输入',
+            i2c: 'I2C',
+            pwm: 'PWM输出'
+        };
+
+        const placeholderEl = document.getElementById('codePlaceholder');
+        const loadingAnim = document.getElementById('loadingAnim');
+        const codeContainer = document.getElementById('codeContainer');
+        const copyBtn = document.getElementById('copyBtn');
+        const genBtn = document.getElementById('genBtn');
+        const noConfigWarning = document.getElementById('noConfigWarning');
+        const pinConfig = document.getElementById('pinConfig');
+        const pinConfigContent = document.getElementById('pinConfigContent');
+        const conflictHint = document.getElementById('conflictHint');
+        const grid = document.getElementById('componentGrid');
+
+        // 持久化已填写的引脚值，避免切换元件时丢失
+        let savedPinValues = {};
+
+        // 渲染元件选择
+        Object.keys(COMPONENT_PINS).forEach(id => {
+            const c = COMPONENT_PINS[id];
+            const div = document.createElement('div');
+            div.className = 'component-item';
+            div.dataset.id = id;
+            div.innerHTML = '<input type="checkbox"><span>' + c.name + '</span>';
+            div.addEventListener('click', function () {
+                this.classList.toggle('selected');
+                this.querySelector('input').checked = this.classList.contains('selected');
+                refreshPinConfig();
+            });
+            grid.appendChild(div);
+        });
+
+        function refreshPinConfig() {
+            const selected = getSelectedIds();
+
+            pinConfigContent.innerHTML = '';
+            conflictHint.classList.remove('show');
+            conflictHint.textContent = '';
+
+            if (selected.length === 0) {
+                pinConfig.classList.remove('show');
+                return;
+            }
+
+            pinConfig.classList.add('show');
+
+            selected.forEach(compId => {
+                const comp = COMPONENT_PINS[compId];
+                const wrapper = document.createElement('div');
+                wrapper.className = 'pin-component';
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'pin-comp-name';
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = comp.name;
+                const clearBtn = document.createElement('button');
+                clearBtn.className = 'pin-clear-btn';
+                clearBtn.textContent = '清空';
+                clearBtn.title = '清空该元件所有引脚';
+                clearBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    comp.pins.forEach(p => {
+                        delete savedPinValues[compId + '|' + p.id];
+                    });
+                    refreshPinConfig();
+                });
+                nameEl.appendChild(nameSpan);
+                nameEl.appendChild(clearBtn);
+                wrapper.appendChild(nameEl);
+
+                comp.pins.forEach(p => {
+                    const key = compId + '|' + p.id;
+                    const row = document.createElement('div');
+                    row.className = 'pin-row';
+                    const label = document.createElement('span');
+                    label.className = 'pin-label';
+                    label.textContent = p.label;
+                    const tag = document.createElement('span');
+                    tag.className = 'pin-type-tag ' + p.type;
+                    tag.textContent = TYPE_LABELS[p.type];
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'pin-input';
+                    input.placeholder = '自动';
+                    input.dataset.compId = compId;
+                    input.dataset.pinId = p.id;
+                    // 恢复已保存的值
+                    if (savedPinValues[key]) {
+                        input.value = savedPinValues[key];
+                    }
+                    // 同步 savedPinValues
+                    input.addEventListener('input', function () {
+                        const k = this.dataset.compId + '|' + this.dataset.pinId;
+                        if (this.value.trim()) {
+                            savedPinValues[k] = this.value.trim();
+                        } else {
+                            delete savedPinValues[k];
+                        }
+                        checkConflicts();
+                    });
+                    row.appendChild(label);
+                    row.appendChild(tag);
+                    row.appendChild(input);
+                    wrapper.appendChild(row);
+                });
+
+                pinConfigContent.appendChild(wrapper);
+            });
+
+            checkConflicts();
+        }
+
+        function checkConflicts() {
+            const pinMap = {};
+            let hasConflict = false;
+            const inputs = pinConfigContent.querySelectorAll('.pin-input');
+            inputs.forEach(inp => { inp.classList.remove('conflict'); });
+
+            inputs.forEach(inp => {
+                const val = inp.value.trim();
+                if (!val) return;
+                if (!pinMap[val]) {
+                    pinMap[val] = [];
+                }
+                pinMap[val].push(inp);
+            });
+
+            Object.keys(pinMap).forEach(pinNum => {
+                if (pinMap[pinNum].length > 1) {
+                    hasConflict = true;
+                    pinMap[pinNum].forEach(inp => inp.classList.add('conflict'));
+                }
+            });
+
+            if (hasConflict) {
+                conflictHint.textContent = '警告：存在引脚冲突，请修改重复的引脚号';
+                conflictHint.classList.add('show');
+            } else {
+                conflictHint.classList.remove('show');
+            }
+        }
+
+        function getSelectedIds() {
+            const ids = [];
+            grid.querySelectorAll('.component-item.selected').forEach(el => ids.push(el.dataset.id));
+            return ids;
+        }
+
+        function getPinConfig() {
+            const config = {};
+            pinConfigContent.querySelectorAll('.pin-input').forEach(inp => {
+                const val = inp.value.trim();
+                if (!val) return;
+                const compId = inp.dataset.compId;
+                const pinId = inp.dataset.pinId;
+                if (!config[compId]) config[compId] = {};
+                config[compId][pinId] = val;
+            });
+            return config;
+        }
+
+        function getConfig() {
+            const saved = localStorage.getItem('ai_config');
+            if (!saved) return null;
+            try { return JSON.parse(saved); } catch (e) { return null; }
+        }
+
+        const config = getConfig();
+        if (!config || !config.apiKey) {
+            genBtn.disabled = true;
+            noConfigWarning.style.display = 'block';
+        }
+
+        function setStatus(type, msg) {
+            const el = document.getElementById('status');
+            el.className = 'status ' + type;
+            el.textContent = msg;
+        }
+
+        function showLoading() {
+            placeholderEl.style.display = 'none';
+            codeContainer.classList.remove('show');
+            codeContainer.textContent = '';
+            copyBtn.style.display = 'none';
+            loadingAnim.classList.add('show');
+            // 隐藏接线区
+            document.getElementById('wiringSection').style.display = 'none';
+            document.getElementById('wiringLoading').style.display = 'none';
+        }
+
+        function hideLoading() {
+            loadingAnim.classList.remove('show');
+        }
+
+        // 统一 AI 请求
+        async function callAI(prompt, maxTokens) {
+            const cfg = getConfig();
+            if (cfg.provider === 'anthropic') {
+                const res = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': cfg.apiKey,
+                        'anthropic-version': '2023-06-01',
+                        'anthropic-dangerous-direct-browser-access': 'true'
+                    },
+                    body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens || 4096, messages: [{ role: 'user', content: prompt }] })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error?.message || 'HTTP ' + res.status);
+                return data.content?.map(c => c.text).join('') || '';
+            } else {
+                const res = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
+                    body: JSON.stringify({ model: cfg.model, messages: [{ role: 'user', content: prompt }], max_tokens: maxTokens || 4096 })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error?.message || 'HTTP ' + res.status);
+                return data.choices?.[0]?.message?.content || '';
+            }
+        }
+
+        function buildCodePrompt(mcu, pinConfig, requirement) {
+            const compDescs = [];
+            Object.keys(pinConfig).forEach(compId => {
+                const comp = COMPONENT_PINS[compId];
+                const pins = pinConfig[compId];
+                const pinDescs = comp.pins.map(p => p.label + '=' + (pins[p.id] || '自动')).join('，');
+                compDescs.push(comp.name + '（' + pinDescs + '）');
+            });
+            const compList = compDescs.length > 0 ? compDescs.join('\n') : '无额外元件';
+            return `你是一个单片机编程专家。请根据以下信息生成完整的代码：
+
+【单片机型号】${mcu}
+【外接元件及引脚】
+${compList}
+【功能需求】${requirement}
+
+要求：
+1. 只输出代码，不要输出解释性文字（代码中的注释除外）
+2. 代码需要包含完整的引脚定义和初始化，引脚与上述配置一致
+3. 如果是 Arduino 平台，使用 setup() + loop() 结构；如果是 ESP32/ESP8266，使用 Arduino 框架
+4. 代码注释使用中文
+5. 代码要可以直接编译运行`;
+        }
+
+        function buildWiringPrompt(mcu, selectedIds, requirement) {
+            const lines = selectedIds.map(id => {
+                const c = COMPONENT_PINS[id];
+                const v = COMPONENT_VISUAL[id] || { w: 100, h: 60, pins: {} };
+                const ps = c.pins.map(p => {
+                    const pos = v.pins[p.id] || { x: 0, y: 30 };
+                    return `{"id":"${p.id}","name":"${p.label}","type":"${p.type}","x":${pos.x},"y":${pos.y}}`;
+                }).join(',');
+                return `{"compType":"${id}","name":"${c.name}","w":${v.w},"h":${v.h},"pins":[${ps}]}`;
+            }).join(',\n    ');
+            return `你是单片机接线专家。根据以下信息生成接线方案。
+
+【单片机】${mcu}
+【外接元件】
+    ${lines}
+【功能需求】${requirement}
+
+你的回答必须是一个合法的JSON对象，遵守以下规则：
+- 不要用markdown代码块，直接输出JSON
+- 不要在JSON中写注释
+- 所有字符串用双引号
+- 数字不要加引号
+- 不要有多余的尾随逗号
+- 键名必须用双引号包裹
+
+JSON结构如下（仅参考格式，内容根据实际接线填写）：
+{"components":[{"id":"mcu","name":"MCU名","x":50,"y":50,"width":160,"height":280,"pins":[{"id":"5V","name":"5V","type":"vcc","x":160,"y":40},{"id":"GND","name":"GND","type":"gnd","x":160,"y":60},{"id":"D13","name":"D13","type":"dout","x":160,"y":100}]}],"wires":[{"from":{"component":"mcu","pin":"D13"},"to":{"component":"comp0","pin":"pin"},"label":"D13接LED"}],"notes":"接线说明"}
+
+布局规则：
+1. mcu的id固定为"mcu"，放在左侧x:50
+2. 外设id用"comp0","comp1"等，从x:350开始排列，间距40px，纵向不要重叠
+3. mcu的pins只列实际用到的引脚，x设为width值（右侧出脚）
+4. 外设pins的x/y是相对偏移，x设为0（左侧进脚）
+5. 根据单片机型号使用真实的引脚名（如Arduino用D0-D13,A0-A5,5V,3.3V,GND）`;
+        }
+
+        // 清理 AI 返回中的非 JSON 内容
+        function cleanAIResponse(str) {
+            // 去掉 <system-reminder>...</system-reminder> 标签
+            str = str.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, '');
+            // 去掉 <think>...</think> 标签
+            str = str.replace(/<think>[\s\S]*?<\/think>/gi, '');
+            // 去掉 markdown 代码块
+            str = str.replace(/```json\s*/gi, '').replace(/```\s*/gi, '');
+            return str.trim();
+        }
+
+        // 提取 JSON 对象（逐字符匹配大括号，跳过字符串内的括号）
+        function extractJson(str) {
+            const start = str.indexOf('{');
+            if (start === -1) return null;
+            let depth = 0, inStr = false, esc = false;
+            for (let i = start; i < str.length; i++) {
+                const c = str[i];
+                if (esc) { esc = false; continue; }
+                if (c === '\\' && inStr) { esc = true; continue; }
+                if (c === '"') { inStr = !inStr; continue; }
+                if (inStr) continue;
+                if (c === '{') depth++;
+                else if (c === '}') { depth--; if (depth === 0) return str.substring(start, i + 1); }
+            }
+            return str.substring(start);
+        }
+
+        // 健壮 JSON 解析
+        function parseJsonSafe(raw) {
+            // 1. 清理非 JSON 内容
+            let str = cleanAIResponse(raw);
+
+            // 2. 逐字符提取 { ... }（精确匹配，跳过字符串内的括号）
+            str = extractJson(str) || str;
+
+            // 3. 多轮修复
+            for (let attempt = 0; attempt < 6; attempt++) {
+                try { return JSON.parse(str); } catch (e) { /* 修复 */ }
+
+                // 去掉尾随逗号
+                str = str.replace(/,\s*([\]}])/g, '$1');
+                // 去掉注释
+                str = str.replace(/\/\/[^\n]*/g, '');
+                str = str.replace(/\/\*[\s\S]*?\*\//g, '');
+                // 字符串内未转义的换行/回车/制表符
+                let fixed = '';
+                let inStr = false, esc = false;
+                for (let i = 0; i < str.length; i++) {
+                    const c = str[i];
+                    if (esc) { fixed += c; esc = false; continue; }
+                    if (c === '\\' && inStr) { fixed += c; esc = true; continue; }
+                    if (c === '"') { inStr = !inStr; fixed += c; continue; }
+                    if (inStr) {
+                        if (c === '\n') { fixed += '\\n'; continue; }
+                        if (c === '\r') { fixed += '\\r'; continue; }
+                        if (c === '\t') { fixed += '\\t'; continue; }
+                    }
+                    fixed += c;
+                }
+                str = fixed;
+                // 去掉尾随逗号（再做一次）
+                str = str.replace(/,\s*([\]}])/g, '$1');
+            }
+
+            throw new Error('JSON 语法错误，已尝试多次修复仍失败');
+        }
+
+        // ===== 主入口：同时生成代码 + 接线图 =====
+        async function generateCode() {
+            const config = getConfig();
+            if (!config || !config.apiKey) {
+                setStatus('error', '请先在 AI Key 配置页保存配置');
+                return;
+            }
+            const mcu = document.getElementById('mcu').value;
+            const requirement = document.getElementById('requirement').value.trim();
+            const selectedIds = getSelectedIds();
+            const pinConf = getPinConfig();
+            selectedIds.forEach(id => { if (!pinConf[id]) pinConf[id] = {}; });
+            if (!requirement) { setStatus('error', '请填写功能需求描述'); return; }
+
+            genBtn.disabled = true;
+            showLoading();
+            setStatus('loading', '正在同时生成代码和接线图...');
+
+            // 并行请求
+            const codePrompt = buildCodePrompt(mcu, pinConf, requirement);
+            const wiringPrompt = buildWiringPrompt(mcu, selectedIds, requirement);
+
+            const codePromise = callAI(codePrompt, 4096).catch(e => ({ error: e.message }));
+            const wiringPromise = callAI(wiringPrompt, 4096).catch(e => ({ error: e.message }));
+
+            const [codeResult, wiringResult] = await Promise.all([codePromise, wiringPromise]);
+
+            hideLoading();
+            genBtn.disabled = false;
+
+            // 处理代码
+            if (typeof codeResult === 'string') {
+                let code = cleanAIResponse(codeResult);
+                if (!code || code.length < 5) {
+                    setStatus('error', 'AI 未返回有效的代码（返回内容为空）');
+                    placeholderEl.style.display = 'flex';
+                } else {
+                    const codeMatch = code.match(/```[\w]*\n?([\s\S]*?)```/);
+                    if (codeMatch) code = codeMatch[1].trim();
+                    codeContainer.textContent = code;
+                    codeContainer.classList.add('show');
+                    copyBtn.style.display = 'inline-block';
+                }
+            } else {
+                setStatus('error', '代码生成失败：' + codeResult.error);
+                placeholderEl.style.display = 'flex';
+            }
+
+            // 处理接线图
+            if (typeof wiringResult === 'string') {
+                const cleaned = cleanAIResponse(wiringResult);
+                if (!cleaned || cleaned.length < 10) {
+                    document.getElementById('wiringSection').style.display = 'block';
+                    document.getElementById('wiringLoading').style.display = 'none';
+                    setWiringStatus('error', 'AI 未返回有效的接线数据（返回内容为空）\n\n原始返回：\n' + wiringResult.slice(0, 500));
+                } else {
+                    const extracted = extractJson(cleaned) || cleaned;
+                    try {
+                        wiringRawJson = parseJsonSafe(extracted);
+                        if (!wiringRawJson.components || !wiringRawJson.wires) {
+                            throw new Error('JSON 缺少 components 或 wires 字段');
+                        }
+                        renderWiring(wiringRawJson);
+                        document.getElementById('wiringSection').style.display = 'block';
+                        document.getElementById('wiringLegend').classList.add('show');
+                        document.getElementById('wiringCopyBtn').style.display = 'inline-block';
+                        if (wiringRawJson.notes) {
+                            const notesEl = document.getElementById('wiringNotes');
+                            notesEl.textContent = wiringRawJson.notes;
+                            notesEl.style.display = 'block';
+                        }
+                        setWiringStatus('ok', `接线方案：${wiringRawJson.components.length} 个元件，${wiringRawJson.wires.length} 条连线`);
+                    } catch (e) {
+                        document.getElementById('wiringSection').style.display = 'block';
+                        document.getElementById('wiringLoading').style.display = 'none';
+                        let debugInfo = '错误：' + e.message;
+                        try { JSON.parse(extracted); } catch (parseErr) {
+                            const pos = parseErr.message.match(/position (\d+)/);
+                            if (pos) {
+                                const idx = parseInt(pos[1]);
+                                const ctx = extracted.substring(Math.max(0, idx - 40), idx + 40);
+                                debugInfo += '\n位置：' + idx + '\n上下文：...' + ctx + '← 出错点附近';
+                            } else {
+                                debugInfo += '\n' + parseErr.message;
+                            }
+                        }
+                        const preview = cleaned.length > 800 ? cleaned.slice(0, 800) + '...' : cleaned;
+                        debugInfo += '\n\n清理后内容：\n' + preview;
+                        setWiringStatus('error', debugInfo);
+                    }
+                }
+            } else {
+                document.getElementById('wiringSection').style.display = 'block';
+                document.getElementById('wiringLoading').style.display = 'none';
+                setWiringStatus('error', '接线图生成失败：' + wiringResult.error);
+            }
+
+            if (typeof codeResult === 'string') {
+                setStatus('', '');
+            }
+        }
+
+        function copyCode() {
+            const code = codeContainer.textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                copyBtn.textContent = '已复制';
+                setTimeout(() => { copyBtn.textContent = '复制代码'; }, 1500);
+            });
+        }
+
+        function setWiringStatus(type, msg) {
+            const el = document.getElementById('wiringStatus');
+            el.className = 'wiring-status' + (type ? ' ' + type : '');
+            el.textContent = msg;
+        }
+
+        function copyWiringJson() {
+            if (!wiringRawJson) return;
+            navigator.clipboard.writeText(JSON.stringify(wiringRawJson, null, 2)).then(() => {
+                const btn = document.getElementById('wiringCopyBtn');
+                btn.textContent = '已复制';
+                setTimeout(() => { btn.textContent = '复制 JSON'; }, 1500);
+            });
+        }
+
+        // ============================================================
+        //  接线图渲染
+        // ============================================================
+
+        const COMPONENT_VISUAL = {
+            led:          { w: 80, h: 60, pins: { pin: { x: 0, y: 30 } } },
+            button:       { w: 90, h: 60, pins: { pin: { x: 0, y: 30 } } },
+            buzzer:       { w: 80, h: 60, pins: { pin: { x: 0, y: 30 } } },
+            servo:        { w: 100, h: 80, pins: { pin: { x: 0, y: 25 } } },
+            ultrasonic:   { w: 120, h: 80, pins: { trig: { x: 0, y: 25 }, echo: { x: 0, y: 55 } } },
+            lcd1602:      { w: 140, h: 90, pins: { sda: { x: 0, y: 30 }, scl: { x: 0, y: 55 } } },
+            dht11:        { w: 90, h: 70, pins: { pin: { x: 0, y: 35 } } },
+            relay:        { w: 90, h: 70, pins: { pin: { x: 0, y: 35 } } },
+            potentiometer:{ w: 90, h: 60, pins: { pin: { x: 0, y: 30 } } },
+            photoresistor:{ w: 90, h: 60, pins: { pin: { x: 0, y: 30 } } },
+            rgb_led:      { w: 100, h: 80, pins: { r: { x: 0, y: 20 }, g: { x: 0, y: 40 }, b: { x: 0, y: 60 } } },
+            motor:        { w: 100, h: 70, pins: { in1: { x: 0, y: 25 }, in2: { x: 0, y: 50 } } },
+            ir:           { w: 80, h: 60, pins: { pin: { x: 0, y: 30 } } },
+            oled:         { w: 120, h: 80, pins: { sda: { x: 0, y: 30 }, scl: { x: 0, y: 55 } } },
+            joystick:     { w: 120, h: 90, pins: { vrx: { x: 0, y: 20 }, vry: { x: 0, y: 40 }, sw: { x: 0, y: 60 } } },
+            stepper:      { w: 120, h: 90, pins: { in1: { x: 0, y: 20 }, in2: { x: 0, y: 40 }, in3: { x: 0, y: 60 }, in4: { x: 0, y: 80 } } }
+        };
+
+        const WIRE_COLORS = {
+            vcc: '#22c55e', gnd: '#64748b',
+            dout: '#3b82f6', din: '#3b82f6', dinout: '#3b82f6',
+            ain: '#a855f7', i2c: '#f59e0b', pwm: '#3b82f6'
+        };
+        const NS = 'http://www.w3.org/2000/svg';
+        let wiringViewport = { x: 0, y: 0, scale: 1 };
+        let wiringRawJson = null;
+
+        function renderWiring(data) {
+            const svgEl = document.getElementById('wiringCanvas');
+            svgEl.innerHTML = '';
+            if (!data || !data.components || !data.wires) return;
+
+            const vp = document.createElementNS(NS, 'g');
+            vp.setAttribute('id', 'wvp');
+            svgEl.appendChild(vp);
+            const wireLayer = document.createElementNS(NS, 'g');
+            vp.appendChild(wireLayer);
+            const compLayer = document.createElementNS(NS, 'g');
+            vp.appendChild(compLayer);
+
+            // 引脚坐标索引
+            const pinIdx = {};
+            data.components.forEach(comp => {
+                (comp.pins || []).forEach(pin => {
+                    pinIdx[comp.id + '.' + pin.id] = {
+                        x: (comp.x || 0) + (pin.x || 0),
+                        y: (comp.y || 0) + (pin.y || 0)
+                    };
+                });
+            });
+
+            // 画连线
+            data.wires.forEach(wire => {
+                const fk = wire.from.component + '.' + wire.from.pin;
+                const tk = wire.to.component + '.' + wire.to.pin;
+                const f = pinIdx[fk], t = pinIdx[tk];
+                if (!f || !t) return;
+
+                const fComp = data.components.find(c => c.id === wire.from.component);
+                const tComp = data.components.find(c => c.id === wire.to.component);
+                const fPin = fComp?.pins?.find(p => p.id === wire.from.pin);
+                const tPin = tComp?.pins?.find(p => p.id === wire.to.pin);
+                const color = WIRE_COLORS[fPin?.type || tPin?.type || 'dout'] || '#3b82f6';
+
+                const dx = Math.abs(t.x - f.x);
+                const off = Math.max(40, dx * 0.35);
+                const path = document.createElementNS(NS, 'path');
+                path.setAttribute('d', `M${f.x} ${f.y} C${f.x + off} ${f.y},${t.x - off} ${t.y},${t.x} ${t.y}`);
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke', color);
+                path.setAttribute('stroke-width', '2.5');
+                path.setAttribute('stroke-linecap', 'round');
+                wireLayer.appendChild(path);
+
+                if (wire.label) {
+                    const mx = (f.x + t.x) / 2, my = (f.y + t.y) / 2 - 8;
+                    const lbl = document.createElementNS(NS, 'text');
+                    lbl.setAttribute('x', mx); lbl.setAttribute('y', my);
+                    lbl.setAttribute('text-anchor', 'middle');
+                    lbl.setAttribute('fill', '#888'); lbl.setAttribute('font-size', '10');
+                    lbl.setAttribute('font-family', 'sans-serif');
+                    lbl.textContent = wire.label;
+                    wireLayer.appendChild(lbl);
+                }
+            });
+
+            // 画元件
+            data.components.forEach(comp => {
+                const g = document.createElementNS(NS, 'g');
+                g.setAttribute('transform', `translate(${comp.x || 0},${comp.y || 0})`);
+                const w = comp.width || 100, h = comp.height || 60;
+                const isMcu = comp.id === 'mcu';
+
+                const rect = document.createElementNS(NS, 'rect');
+                rect.setAttribute('width', w); rect.setAttribute('height', h);
+                rect.setAttribute('rx', isMcu ? 8 : 5);
+                rect.setAttribute('fill', isMcu ? '#eef2ff' : '#fff');
+                rect.setAttribute('stroke', isMcu ? '#667eea' : '#d1d5db');
+                rect.setAttribute('stroke-width', isMcu ? '2' : '1.5');
+                g.appendChild(rect);
+
+                const nm = document.createElementNS(NS, 'text');
+                nm.setAttribute('x', w / 2); nm.setAttribute('y', isMcu ? 20 : h / 2 - 2);
+                nm.setAttribute('text-anchor', 'middle');
+                nm.setAttribute('fill', isMcu ? '#4338ca' : '#374151');
+                nm.setAttribute('font-size', isMcu ? '13' : '11');
+                nm.setAttribute('font-weight', '600');
+                nm.setAttribute('font-family', 'sans-serif');
+                nm.textContent = comp.name;
+                g.appendChild(nm);
+
+                if (isMcu) {
+                    const sub = document.createElementNS(NS, 'text');
+                    sub.setAttribute('x', w / 2); sub.setAttribute('y', 34);
+                    sub.setAttribute('text-anchor', 'middle');
+                    sub.setAttribute('fill', '#a5b4fc'); sub.setAttribute('font-size', '10');
+                    sub.setAttribute('font-family', 'sans-serif');
+                    sub.textContent = '单片机';
+                    g.appendChild(sub);
+                }
+
+                (comp.pins || []).forEach(pin => {
+                    const px = pin.x || 0, py = pin.y || 0;
+                    const color = WIRE_COLORS[pin.type] || '#3b82f6';
+                    const c = document.createElementNS(NS, 'circle');
+                    c.setAttribute('cx', px); c.setAttribute('cy', py);
+                    c.setAttribute('r', 4); c.setAttribute('fill', color);
+                    c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', '1.2');
+                    g.appendChild(c);
+                    const lbl = document.createElementNS(NS, 'text');
+                    const isLeft = px < w / 2;
+                    lbl.setAttribute('x', isLeft ? px - 7 : px + 7);
+                    lbl.setAttribute('y', py + 3.5);
+                    lbl.setAttribute('text-anchor', isLeft ? 'end' : 'start');
+                    lbl.setAttribute('fill', '#666'); lbl.setAttribute('font-size', '9');
+                    lbl.setAttribute('font-family', 'monospace');
+                    lbl.textContent = pin.name;
+                    g.appendChild(lbl);
+                });
+                compLayer.appendChild(g);
+            });
+
+            autoWiringCenter(data);
+        }
+
+        function autoWiringCenter(data) {
+            if (!data.components.length) return;
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            data.components.forEach(c => {
+                minX = Math.min(minX, c.x || 0);
+                minY = Math.min(minY, c.y || 0);
+                maxX = Math.max(maxX, (c.x || 0) + (c.width || 100));
+                maxY = Math.max(maxY, (c.y || 0) + (c.height || 60));
+            });
+            const svgEl = document.getElementById('wiringCanvas');
+            const rect = svgEl.getBoundingClientRect();
+            const cw = maxX - minX, ch = maxY - minY;
+            const sx = (rect.width - 60) / cw, sy = (rect.height - 60) / ch;
+            wiringViewport.scale = Math.min(sx, sy, 1.5);
+            wiringViewport.x = (rect.width - cw * wiringViewport.scale) / 2 - minX * wiringViewport.scale;
+            wiringViewport.y = (rect.height - ch * wiringViewport.scale) / 2 - minY * wiringViewport.scale;
+            applyWiringViewport();
+        }
+
+        function applyWiringViewport() {
+            const g = document.getElementById('wvp');
+            if (g) g.setAttribute('transform', `translate(${wiringViewport.x},${wiringViewport.y}) scale(${wiringViewport.scale})`);
+        }
+
+        const wiringSvg = document.getElementById('wiringCanvas');
+        let wPanning = false, wPanStart = null;
+        wiringSvg.addEventListener('mousedown', e => {
+            wPanning = true;
+            wPanStart = { mx: e.clientX, my: e.clientY, vx: wiringViewport.x, vy: wiringViewport.y };
+            wiringSvg.classList.add('grabbing');
+            e.preventDefault();
+        });
+        wiringSvg.addEventListener('contextmenu', e => e.preventDefault());
+        window.addEventListener('mousemove', e => {
+            if (!wPanning) return;
+            wiringViewport.x = wPanStart.vx + (e.clientX - wPanStart.mx);
+            wiringViewport.y = wPanStart.vy + (e.clientY - wPanStart.my);
+            applyWiringViewport();
+        });
+        window.addEventListener('mouseup', () => { wPanning = false; wiringSvg.classList.remove('grabbing'); });
+        wiringSvg.addEventListener('wheel', e => {
+            e.preventDefault();
+            const rect = wiringSvg.getBoundingClientRect();
+            const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+            const f = e.deltaY > 0 ? 0.9 : 1.1;
+            const ns = Math.max(0.2, Math.min(5, wiringViewport.scale * f));
+            const a = ns / wiringViewport.scale;
+            wiringViewport.x = sx - (sx - wiringViewport.x) * a;
+            wiringViewport.y = sy - (sy - wiringViewport.y) * a;
+            wiringViewport.scale = ns;
+            applyWiringViewport();
+        }, { passive: false });
+
+        function wiringZoomIn() {
+            const r = wiringSvg.getBoundingClientRect();
+            const cx = r.width / 2, cy = r.height / 2;
+            const ns = Math.min(5, wiringViewport.scale * 1.3);
+            const a = ns / wiringViewport.scale;
+            wiringViewport.x = cx - (cx - wiringViewport.x) * a;
+            wiringViewport.y = cy - (cy - wiringViewport.y) * a;
+            wiringViewport.scale = ns;
+            applyWiringViewport();
+        }
+        function wiringZoomOut() {
+            const r = wiringSvg.getBoundingClientRect();
+            const cx = r.width / 2, cy = r.height / 2;
+            const ns = Math.max(0.2, wiringViewport.scale / 1.3);
+            const a = ns / wiringViewport.scale;
+            wiringViewport.x = cx - (cx - wiringViewport.x) * a;
+            wiringViewport.y = cy - (cy - wiringViewport.y) * a;
+            wiringViewport.scale = ns;
+            applyWiringViewport();
+        }
+        function wiringReset() {
+            if (wiringRawJson) autoWiringCenter(wiringRawJson);
+        }
+    </script>
+</body>
+</html>
