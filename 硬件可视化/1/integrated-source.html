@@ -191,6 +191,89 @@ body {
 }
 .form-group textarea { resize: vertical; min-height: 54px; }
 
+/* AI 生成选项 */
+.ai-gen-options {
+  display: flex; gap: 10px; margin-top: 6px;
+  padding: 8px 10px; background: linear-gradient(135deg, #f5f7ff 0%, #faf5ff 100%);
+  border-radius: 8px; border: 1px solid #e0e7ff;
+}
+.ai-opt-check {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: #4338ca; cursor: pointer; font-weight: 600;
+  padding: 4px 10px; border-radius: 14px;
+  background: #fff; border: 1px solid #c7d2fe;
+  transition: all 0.15s; user-select: none;
+}
+.ai-opt-check:hover { border-color: var(--primary-1); box-shadow: 0 1px 4px rgba(102,126,234,0.15); }
+.ai-opt-check input {
+  margin: 0; cursor: pointer; width: 14px; height: 14px;
+  accent-color: var(--primary-1);
+}
+.ai-opt-check input:not(:checked) + span { color: #9ca3af; }
+.ai-opt-check input:checked + span { color: var(--primary); }
+.btn-gen-ai {
+  margin-top: 8px; width: 100%;
+  padding: 9px 14px; font-size: 13px;
+}
+.btn-gen-ai:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* 美化的下拉框 */
+.select-styled {
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667eea' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px !important;
+  cursor: pointer;
+}
+.select-styled:focus {
+  border-color: var(--primary-1);
+  box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+}
+
+/* 右侧代码 + AI 消息布局（不重叠） */
+.code-pane {
+  display: flex; flex-direction: column;
+  padding: 0 !important;
+}
+.code-section {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.code-section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.code-section-title {
+  font-size: 13px; font-weight: 600; color: #333;
+}
+.btn-copy-code {
+  padding: 4px 12px; font-size: 11px;
+}
+.code-pane .code-box {
+  flex: 1; min-height: 80px;
+  max-height: none; overflow-y: auto;
+}
+.ai-msg-section {
+  flex-shrink: 0;
+  height: 160px;
+  display: flex; flex-direction: column;
+  padding: 10px 12px;
+  background: #f9fafb;
+  border-top: 1px solid var(--border);
+}
+.ai-msg-header {
+  font-size: 12px; font-weight: 600; color: #555;
+  margin-bottom: 6px; padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.ai-msg-section .ai-output {
+  flex: 1; overflow-y: auto; min-height: 0;
+  background: transparent; border: none; padding: 0;
+}
+
 /* 元件库网格（code_gen 风格） */
 .component-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
@@ -268,21 +351,22 @@ body {
 
 .tab-pane { display: none; flex: 1; overflow-y: auto; padding: 12px; }
 .tab-pane.active { display: block; }
+.tab-pane.code-pane.active { display: flex; padding: 0; overflow: hidden; }
 
 /* 代码区（code_gen 风格深色） */
 .code-box {
   background: var(--panel-bg-dark); border-radius: 8px; padding: 14px;
   font-family: "Fira Code","Consolas","Monaco",monospace; font-size: 12px;
   line-height: 1.6; color: var(--text-dim-dark); white-space: pre-wrap;
-  word-break: break-word; min-height: 120px;
+  word-break: break-word; min-height: 80px;
 }
-.code-box.empty { color: #555; background: #f9fafb; border: 2px dashed var(--border); display:flex;align-items:center;justify-content:center; }
+.code-box.empty { color: #555; background: #f9fafb; border: 2px dashed var(--border); display:flex;align-items:center;justify-content:center; text-align:center; }
 
 /* AI 输出区 */
 .ai-output {
   background: #f9fafb; border: 1px solid var(--border); border-radius: 8px;
-  padding: 10px; font-size: 12px; color: #555; min-height: 80px;
-  max-height: 200px; overflow-y: auto;
+  padding: 10px; font-size: 12px; color: #555; min-height: 0;
+  overflow-y: auto;
 }
 .ai-output .ai-msg { padding: 6px 0; border-bottom: 1px dashed var(--border); }
 .ai-output .ai-msg:last-child { border-bottom: none; }
@@ -357,6 +441,90 @@ body {
   border-radius: 6px; padding: 10px; font-size: 12px; color: #92400e; line-height: 1.6; margin-bottom: 12px;
 }
 .cfg-form code { background: rgba(0,0,0,0.08); padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+
+/* 多配置列表 */
+.cfg-form .cfg-list-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.cfg-form .cfg-list-section h3 { font-size: 14px; color: #333; margin-bottom: 10px; }
+.cfg-form .cfg-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.cfg-form .cfg-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+  background: #f9fafb; transition: all 0.15s;
+}
+.cfg-form .cfg-item:hover { border-color: var(--primary-1); background: var(--primary-light); }
+.cfg-form .cfg-item.active { border-color: var(--primary-1); background: var(--primary-light); box-shadow: 0 0 0 2px rgba(102,126,234,0.1); }
+.cfg-form .cfg-item-info { flex: 1; min-width: 0; cursor: pointer; }
+.cfg-form .cfg-item-name { font-size: 13px; font-weight: 600; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfg-form .cfg-item-detail { font-size: 11px; color: #999; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfg-form .cfg-item-actions { display: flex; gap: 4px; flex-shrink: 0; margin-left: 8px; }
+.cfg-form .cfg-item-actions button {
+  padding: 3px 8px; border: 1px solid #ddd; border-radius: 4px;
+  font-size: 11px; cursor: pointer; background: #fff; transition: all 0.15s;
+}
+.cfg-form .cfg-item-actions .btn-use { color: var(--primary-1); border-color: var(--primary-1); }
+.cfg-form .cfg-item-actions .btn-use:hover { background: var(--primary-1); color: #fff; }
+.cfg-form .cfg-item.active .btn-use { background: var(--primary-1); color: #fff; }
+.cfg-form .cfg-item-actions .btn-edit { color: var(--warning); border-color: var(--warning); }
+.cfg-form .cfg-item-actions .btn-edit:hover { background: var(--warning); color: #fff; }
+.cfg-form .cfg-item-actions .btn-del { color: var(--danger); border-color: var(--danger); }
+.cfg-form .cfg-item-actions .btn-del:hover { background: var(--danger); color: #fff; }
+.cfg-form .cfg-empty { text-align: center; color: #bbb; font-size: 12px; padding: 14px; }
+
+/* 配置弹窗状态条 */
+.status.loading { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+.status.success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.status.error   { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+/* 模型输入行 */
+.cfg-form .model-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.cfg-form .model-row { display: flex; align-items: center; gap: 6px; }
+.cfg-form .model-row input { flex: 1; margin: 0; font-family: monospace; }
+.cfg-form .model-row .btn-del-model {
+  flex-shrink: 0; width: 34px; height: 34px; border: 1px solid #ddd;
+  border-radius: 6px; background: #fff; color: var(--danger); font-size: 16px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+}
+.cfg-form .model-row .btn-del-model:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+.cfg-form .btn-add-model {
+  width: 100%; padding: 8px; border: 1px dashed #bbb; border-radius: 6px;
+  background: #fafafa; color: var(--primary-1); font-size: 13px; cursor: pointer; transition: all 0.15s;
+}
+.cfg-form .btn-add-model:hover { border-color: var(--primary-1); background: var(--primary-light); }
+
+/* 模型测试结果 */
+.cfg-form .model-results { margin-top: 8px; display: none; }
+.cfg-form .model-results.show { display: block; }
+.cfg-form .model-result-item {
+  display: flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border-radius: 5px; font-size: 12px; font-family: monospace; margin-bottom: 3px;
+  background: #f9fafb; border: 1px solid var(--border);
+}
+.cfg-form .model-result-item.pass { border-color: #bbf7d0; background: #f0fdf4; }
+.cfg-form .model-result-item.fail { border-color: #fecaca; background: #fef2f2; }
+.cfg-form .model-result-item.testing { border-color: #fde68a; background: #fffbeb; }
+.cfg-form .model-result-item .icon { width: 18px; text-align: center; flex-shrink: 0; }
+.cfg-form .model-result-item.pass .icon { color: var(--success); }
+.cfg-form .model-result-item.fail .icon { color: var(--danger); }
+.cfg-form .model-result-item.testing .icon { color: var(--warning); animation: spin 1s linear infinite; }
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+.cfg-form .model-result-item .mr-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-form .model-result-item .mr-status { font-size: 11px; flex-shrink: 0; }
+.cfg-form .model-result-item.pass .mr-status { color: var(--success); }
+.cfg-form .model-result-item.fail .mr-status { color: var(--danger); }
+.cfg-form .model-result-item.testing .mr-status { color: var(--warning); }
+
+/* Header Key/Model 选择器 */
+.header-key-selector { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; }
+.header-key-selector label { color: #aab; font-size: 11px; white-space: nowrap; }
+.header-key-selector select {
+  padding: 3px 8px; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px;
+  background: rgba(255,255,255,0.1); color: #fff; font-size: 11px;
+  font-family: inherit; cursor: pointer; max-width: 160px;
+}
+.header-key-selector select:focus { outline: none; border-color: var(--accent); }
+.header-key-selector select option { color: #333; background: #fff; }
+.header-key-selector.no-config select { display: none; }
+.header-key-selector .no-key-hint { color: var(--warning); font-size: 11px; }
 
 /* ============ 画布元件/引脚视觉（保留原风格） ============ */
 .hw-component rect, .hw-board rect { transition: filter 0.2s; }
@@ -464,14 +632,22 @@ body.mode-teacher .learner-only { display: none !important; }
 
   <!-- AI 按钮 -->
   <div class="tool-group">
-    <button class="btn-grad" id="btn-ai-wire" title="AI 智能接线图生成">🤖 AI接线</button>
-    <button class="btn-ghost" id="btn-ai-code" title="AI 生成嵌入式代码">⚡ 生成代码</button>
     <button class="btn-ghost" id="btn-ai-error" title="AI 逆向错误检测">🔍 纠错</button>
   </div>
 
   <!-- AI 配置 + 状态 -->
   <button class="btn-ghost" id="btn-export" title="导出工程">📥 导出</button>
   <button class="btn-ghost" id="btn-ai-config" title="AI 服务配置">⚙ AI配置</button>
+
+  <!-- Key/Model 快速选择器 -->
+  <div class="header-key-selector" id="header-key-selector">
+    <label>Key:</label>
+    <select id="header-key-select" title="切换已保存的 AI Key"></select>
+    <label>模型:</label>
+    <select id="header-model-select" title="切换模型"></select>
+    <span class="no-key-hint" id="no-key-hint" style="display:none;">未配置</span>
+  </div>
+
   <span class="ai-status unconfigured" id="ai-status-tag" title="点击配置 AI">
     <span class="dot"></span><span id="ai-status-text">未配置 AI</span>
   </span>
@@ -482,23 +658,21 @@ body.mode-teacher .learner-only { display: none !important; }
 
   <!-- 左侧：硬件配置面板 -->
   <aside class="panel-left">
-    <h2>硬件配置 <span style="font-size:11px;color:#888;font-weight:400;">拖拽到画布</span></h2>
+    <h2>硬件配置 <span style="font-size:11px;color:#888;font-weight:400;">拖拽元件到画布</span></h2>
 
     <div class="form-group">
-      <label>开发板型号</label>
-      <select id="mcu-select">
+      <label>开发板型号（切换自动替换）</label>
+      <select id="mcu-select" class="select-styled">
         <optgroup label="Arduino">
           <option value="arduino_uno">Arduino Uno R3</option>
-          <option value="arduino_mega">Arduino Mega 2560</option>
           <option value="arduino_nano">Arduino Nano</option>
         </optgroup>
         <optgroup label="ESP 系列">
-          <option value="esp32">ESP32</option>
+          <option value="esp32">ESP32 DevKit</option>
           <option value="esp8266">ESP8266 (NodeMCU)</option>
         </optgroup>
         <optgroup label="STM32">
           <option value="stm32f103">STM32F103C8T6 (Blue Pill)</option>
-          <option value="stm32f407">STM32F407VET6</option>
         </optgroup>
         <optgroup label="树莓派">
           <option value="rp2040">Raspberry Pi Pico</option>
@@ -507,18 +681,18 @@ body.mode-teacher .learner-only { display: none !important; }
     </div>
 
     <div class="form-group">
-      <label>开发板库</label>
-      <div class="board-list" id="board-library"><div style="color:#aaa;font-size:12px;">加载中...</div></div>
-    </div>
-
-    <div class="form-group">
       <label>元件库（点击或拖拽到画布）</label>
       <div class="component-grid" id="component-grid"></div>
     </div>
 
     <div class="form-group learner-only">
-      <label>功能需求描述（用于 AI 生成代码）</label>
+      <label>功能需求描述（用于 AI 生成）</label>
       <textarea id="requirement-input" placeholder="例如：按下按钮后 LED 闪烁 3 次，蜂鸣器响一声..."></textarea>
+      <div class="ai-gen-options">
+        <label class="ai-opt-check"><input type="checkbox" id="opt-wire" checked><span>接线图</span></label>
+        <label class="ai-opt-check"><input type="checkbox" id="opt-code" checked><span>代码</span></label>
+      </div>
+      <button class="btn-grad btn-gen-ai" id="btn-gen-ai" title="根据勾选生成接线图/代码">🤖 生成</button>
     </div>
 
     <div class="form-group teacher-only">
@@ -555,17 +729,20 @@ body.mode-teacher .learner-only { display: none !important; }
     </div>
 
     <!-- 代码/AI 面板 -->
-    <div class="tab-pane active" data-pane="code">
-      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-        <button class="btn-grad" id="btn-gen-code" style="flex:1;">⚡ AI 生成代码</button>
-        <button class="btn-ghost" id="btn-copy-code">复制</button>
-        <button class="btn-ghost" id="btn-clear-code">清空</button>
+    <div class="tab-pane active code-pane" data-pane="code">
+      <div class="code-section">
+        <div class="code-section-header">
+          <span class="code-section-title">⚡ 代码</span>
+          <button class="btn-ghost btn-copy-code" id="btn-copy-code">复制</button>
+        </div>
+        <div class="code-box empty" id="code-output">在左侧填写需求并点击「🤖 生成」</div>
       </div>
-      <div class="code-box empty" id="code-output">点击「AI 生成代码」，根据画布元件与需求生成嵌入式代码</div>
 
-      <h2 style="font-size:13px;margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border);color:#333;">AI 消息</h2>
-      <div class="ai-output" id="ai-output">
-        <div class="ai-msg" style="color:#aaa;">暂无 AI 消息</div>
+      <div class="ai-msg-section">
+        <div class="ai-msg-header">AI 消息</div>
+        <div class="ai-output" id="ai-output">
+          <div class="ai-msg" style="color:#aaa;">暂无 AI 消息</div>
+        </div>
       </div>
     </div>
 
@@ -619,50 +796,50 @@ body.mode-teacher .learner-only { display: none !important; }
     <div class="modal-body cfg-form">
       <div class="hint-box">
         <strong>说明：</strong>所有 AI 能力（意图识别、自动接线、代码生成、错误校验、作业批改）统一通过此适配层调用外部大模型。
-        支持 豆包 / OpenAI GPT / 本地 Ollama 等任意兼容 OpenAI 协议的服务。
+        支持多套配置，每个 API Key 与模型组合必须唯一。模型需通过测试后才能保存。
+      </div>
+      <div class="form-group">
+        <label>配置名称</label>
+        <input id="cfg-name" placeholder="例如：个人 OpenAI、公司 DeepSeek" />
       </div>
       <div class="form-group">
         <label>服务提供商</label>
         <select id="cfg-provider">
           <option value="openai">OpenAI 兼容（GPT / 豆包 / DeepSeek 等）</option>
+          <option value="deepseek">DeepSeek</option>
           <option value="anthropic">Anthropic Claude</option>
-          <option value="ollama">本地 Ollama（无需密钥）</option>
+          <option value="mimo">小米 MiMo</option>
+          <option value="custom">自定义</option>
         </select>
       </div>
       <div class="form-group">
-        <label>API 服务地址（Endpoint）</label>
-        <input id="cfg-endpoint" placeholder="如 https://api.openai.com/v1/chat/completions" />
+        <label>API Key</label>
+        <input id="cfg-apikey" type="password" placeholder="sk-..." autocomplete="off" />
       </div>
       <div class="form-group">
-        <label>API 密钥（Ollama 可空）</label>
-        <input id="cfg-apikey" type="password" placeholder="sk-..." />
+        <label>Base URL</label>
+        <input id="cfg-baseurl" placeholder="https://api.openai.com/v1" />
       </div>
       <div class="form-group">
-        <label>模型名称</label>
-        <input id="cfg-model" placeholder="如 gpt-4o-mini / doubao-pro-32k / qwen2.5:7b" />
+        <label>模型（测试通过才能保存）</label>
+        <div id="cfg-model-list" class="model-list"></div>
+        <button type="button" class="btn-add-model" id="cfg-add-model">+ 添加模型</button>
       </div>
-      <div style="display:flex;gap:12px;">
-        <div class="form-group" style="flex:1;">
-          <label>温度 (0-1)</label>
-          <input id="cfg-temperature" type="number" min="0" max="1" step="0.1" value="0.3" />
-        </div>
-        <div class="form-group" style="flex:1;">
-          <label>最大 Tokens</label>
-          <input id="cfg-maxtokens" type="number" min="100" value="4096" />
-        </div>
-        <div class="form-group" style="flex:1;">
-          <label>超时 (ms)</label>
-          <input id="cfg-timeout" type="number" min="1000" value="30000" />
-        </div>
+      <div class="model-results" id="cfg-model-results"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn-grad" id="cfg-test" style="flex:1;">测试全部模型</button>
+        <button class="btn-grad" id="cfg-save" style="flex:1;background:var(--success);">保存配置</button>
+        <button class="btn-ghost" id="cfg-clear" style="border:1px solid var(--border);color:#555;">清空</button>
       </div>
-      <div class="warn-box">
-        ⚠ 当前版本 AI 适配层仅预留标准化接口，联网请求逻辑需后续开发在
-        <code>AIAdapter._request()</code> 中补全 TODO。配置保存后，未实现联网时调用将返回友好提示。
+      <div class="status" id="cfg-status" style="margin-top:12px;padding:10px 14px;border-radius:6px;font-size:12px;display:none;"></div>
+
+      <div class="cfg-list-section">
+        <h3>已保存的配置</h3>
+        <div id="cfg-list" class="cfg-list"></div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn-ghost" data-close="ai-config-modal">取消</button>
-      <button class="btn-grad" id="cfg-save">保存配置</button>
+      <button class="btn-ghost" data-close="ai-config-modal">关闭</button>
     </div>
   </div>
 </div>
@@ -948,171 +1125,389 @@ const AI_EXAMPLES = {
 };
 
 /* ============================================================
- * 第一层：AIConfig - AI 服务配置管理
+ * 第一层：AIConfig - AI 服务配置管理（多配置版本）
+ * ============================================================
+ * 存储 key: 'ai_configs'（配置数组），'ai_config_active'（当前激活 id）
+ * 每个配置: { id, name, provider, apiKey, baseUrl, models: [] }
+ * 模型选择索引: 'ai_model_idx_<configId>'
  * ============================================================ */
 class AIConfig {
   constructor() {
-    this.STORAGE_KEY = 'ai_config_v2';   // 配置持久化 key
-    this.config = this._load();
+    this.STORAGE_KEY = 'ai_configs';
+    this.ACTIVE_KEY  = 'ai_config_active';
     this.listeners = [];
+    this._migrateOld();
   }
 
-  /** 读取配置（带默认值） */
-  _load() {
+  /** 迁移旧的 ai_config_v2 单配置格式 */
+  _migrateOld() {
+    const oldV2 = localStorage.getItem('ai_config_v2');
+    if (!oldV2) return;
     try {
-      const raw = localStorage.getItem(this.STORAGE_KEY);
-      if (!raw) return this._defaults();
-      return { ...this._defaults(), ...JSON.parse(raw) };
-    } catch (e) { return this._defaults(); }
-  }
-  _defaults() {
-    return { provider: 'openai', endpoint: '', apiKey: '', model: '',
-      temperature: 0.3, maxTokens: 4096, timeoutMs: 30000 };
+      const cfg = JSON.parse(oldV2);
+      if (cfg && cfg.apiKey && cfg.endpoint) {
+        // 解析 endpoint 推断 baseUrl
+        let baseUrl = cfg.endpoint || '';
+        // endpoint 形如 https://api.openai.com/v1/chat/completions → 推断 baseUrl
+        baseUrl = baseUrl.replace(/\/chat\/completions\/?$/, '').replace(/\/messages\/?$/, '');
+        const configs = this.getAll();
+        if (configs.length === 0) {
+          const newCfg = {
+            id: Date.now().toString(),
+            name: cfg.provider ? (this._providerName(cfg.provider)) : '默认配置',
+            provider: cfg.provider === 'ollama' ? 'custom' : (cfg.provider || 'openai'),
+            apiKey: cfg.apiKey,
+            baseUrl: baseUrl,
+            models: cfg.model ? [cfg.model] : []
+          };
+          configs.push(newCfg);
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(configs));
+          localStorage.setItem(this.ACTIVE_KEY, newCfg.id);
+        }
+        localStorage.removeItem('ai_config_v2');
+      }
+    } catch (e) { /* ignore */ }
   }
 
-  /** 获取配置 */
-  getConfig() { return { ...this.config }; }
+  /** 获取所有配置 */
+  getAll() {
+    try { return JSON.parse(localStorage.getItem(this.STORAGE_KEY)) || []; } catch (e) { return []; }
+  }
+  _saveAll(configs) {
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(configs));
+  }
 
-  /** 保存配置 */
-  save(newConfig) {
-    this.config = { ...this.config, ...newConfig };
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.config));
+  /** 获取激活配置 id */
+  getActiveId() { return localStorage.getItem(this.ACTIVE_KEY) || null; }
+  _setActiveId(id) {
+    if (id) localStorage.setItem(this.ACTIVE_KEY, id);
+    else localStorage.removeItem(this.ACTIVE_KEY);
     this._notify();
   }
 
-  /** 是否已配置完整（endpoint + model，ollama 可无 key） */
+  /** 获取当前激活的完整配置（含选中的 model） */
+  getConfig() {
+    const id = this.getActiveId();
+    if (!id) return null;
+    const cfg = this.getAll().find(c => c.id === id);
+    if (!cfg) return null;
+    return { ...cfg, model: this.getActiveModel(cfg.id, cfg.models) };
+  }
+
+  /** 获取某配置当前选中的 model */
+  getActiveModel(cfgId, models) {
+    if (!models || models.length === 0) return '';
+    const idx = parseInt(localStorage.getItem('ai_model_idx_' + cfgId)) || 0;
+    return models[Math.min(idx, models.length - 1)] || models[0];
+  }
+  setActiveModel(cfgId, modelName) {
+    const cfg = this.getAll().find(c => c.id === cfgId);
+    if (!cfg) return;
+    const idx = (cfg.models || []).indexOf(modelName);
+    if (idx >= 0) localStorage.setItem('ai_model_idx_' + cfgId, idx);
+    this._notify();
+  }
+
+  /** 保存（新增或更新）配置 */
+  saveConfig(cfg) {
+    const configs = this.getAll();
+    if (cfg.id) {
+      const idx = configs.findIndex(c => c.id === cfg.id);
+      if (idx !== -1) configs[idx] = { ...configs[idx], ...cfg };
+      else configs.push(cfg);
+    } else {
+      cfg.id = Date.now().toString();
+      configs.push(cfg);
+      if (configs.length === 1) this._setActiveId(cfg.id);
+    }
+    this._saveAll(configs);
+    this._notify();
+    return cfg.id;
+  }
+
+  /** 删除配置 */
+  deleteConfig(id) {
+    let configs = this.getAll();
+    configs = configs.filter(c => c.id !== id);
+    this._saveAll(configs);
+    if (this.getActiveId() === id) {
+      this._setActiveId(configs.length > 0 ? configs[0].id : null);
+    }
+    // 清理模型索引
+    localStorage.removeItem('ai_model_idx_' + id);
+    this._notify();
+  }
+
+  /** 激活某配置 */
+  activateConfig(id) {
+    const cfg = this.getAll().find(c => c.id === id);
+    if (cfg) this._setActiveId(id);
+  }
+
+  /** 是否已配置可用 */
   isConfigured() {
-    const c = this.config;
-    if (!c.endpoint || !c.model) return false;
-    if (c.provider !== 'ollama' && !c.apiKey) return false;
-    return true;
+    const cfg = this.getConfig();
+    return !!(cfg && cfg.apiKey && cfg.baseUrl && cfg.model);
+  }
+
+  /** 服务商显示名 */
+  _providerName(p) {
+    const map = { openai: 'OpenAI', deepseek: 'DeepSeek', anthropic: 'Anthropic', mimo: '小米 MiMo', ollama: 'Ollama', custom: '自定义' };
+    return map[p] || p || '自定义';
+  }
+
+  /** Key 后4位 */
+  static keyLast4(apiKey) {
+    if (!apiKey || apiKey.length < 4) return apiKey || '****';
+    return '...' + apiKey.slice(-4);
   }
 
   /** 监听配置变化 */
   onChange(fn) { this.listeners.push(fn); }
-  _notify() { this.listeners.forEach(fn => { try { fn(this.config); } catch(e){} }); }
+  _notify() { this.listeners.forEach(fn => { try { fn(this.getConfig()); } catch(e){} }); }
 }
 
 /* ============================================================
  * 第二层：AIAdapter - 统一 AI 适配器
  * ============================================================
- * 【后续开发人员对接指南】
- *   1. 本类是唯一 AI 调用入口，所有 AI 业务（接线/代码/纠错/NL/批改）都通过此类
- *   2. 仅需在 _request() 内实现 fetch 联网逻辑（搜索 TODO 标记）
- *   3. 入参：标准化 Request（结构见 AI_SCHEMAS）
- *   4. 返回：标准化 Response { success, data, error, latencyMs }
- *   5. 无需修改画布、硬件、教学业务代码，完全解耦
- *   6. 大模型返回 JSON 可能包裹在 ```json 代码块中，需正则提取后 JSON.parse
+ * 已实现真实联网请求（OpenAI 兼容 + Anthropic 协议）
+ * code/wire 场景使用 code_gen.html 风格的详细 prompt
+ * 包含健壮 JSON 解析与修复
  * ============================================================ */
 class AIAdapter {
   constructor(config) { this.config = config; }
 
   /**
-   * 统一请求入口（TODO：后续实现真实联网调用）
+   * 统一请求入口
    * @param {Object} request 标准化请求体（结构见 AI_SCHEMAS）
+   * @param {Object} opts { expectJson: true/false, maxTokens: 4096 }
    * @returns {Promise<Object>} 标准化响应体
    */
-  async _request(request) {
-    // ====================================================
-    // TODO[后续开发]：在此实现真实联网请求
-    //
-    // 实现步骤：
-    //   1. 读取配置：const cfg = this.config.getConfig();
-    //   2. 构造 system prompt（根据 request.scenario 切换，见下方 _buildPrompt）
-    //   3. 构造 user prompt：JSON.stringify(request)
-    //   4. 发起 fetch：
-    //      const controller = new AbortController();
-    //      const timeoutId = setTimeout(() => controller.abort(), cfg.timeoutMs);
-    //      const res = await fetch(cfg.endpoint, {
-    //        method: 'POST',
-    //        headers: this._buildHeaders(cfg),
-    //        body: JSON.stringify(this._buildBody(cfg, systemPrompt, userPrompt)),
-    //        signal: controller.signal
-    //      });
-    //      clearTimeout(timeoutId);
-    //   5. 解析返回：const json = await res.json();
-    //   6. 提取 content（兼容 OpenAI/Anthropic/Ollama 格式，见下方 _extractContent）
-    //   7. 提取 JSON（可能包裹在 ```json 中）：JSON.parse(content.match(/\{[\s\S]*\}/)[0])
-    //   8. 返回 { success: true, data, error: null, latencyMs: Date.now()-start }
-    //   9. 异常捕获返回 { success: false, data: null, error: e.message, latencyMs: N }
-    // ====================================================
-
-    // 当前占位实现：未配置时提示，已配置时提示联网逻辑未实现
+  async _request(request, opts = {}) {
     if (!this.config.isConfigured()) {
       return { success: false, data: null, error: '未配置 AI 服务，请点击「⚙ AI配置」填写服务地址和密钥', latencyMs: 0 };
     }
-    console.warn('[AIAdapter] 联网逻辑未实现，请在 _request() 中补全 TODO', request);
-    return { success: false, data: null, error: 'AI 联网逻辑未实现（预留接口，待后续开发补全）', latencyMs: 0 };
-
-    // ---- 下方为参考实现（被注释，后续开发可启用） ----
-    /*
     const cfg = this.config.getConfig();
     const startTime = Date.now();
+    const expectJson = opts.expectJson !== false;
+    const maxTokens = opts.maxTokens || 4096;
+    // 生成类调用（code/wire/nl/error/grade）需要较长超时；推理模型 + max_tokens=4096 可能耗时 1~2 分钟
+    const timeoutMs = opts.timeoutMs || 180000;
     try {
       const systemPrompt = this._buildPrompt(request.scenario);
-      const userPrompt = JSON.stringify(request, null, 2);
+      const userPrompt = this._buildUserPrompt(request);
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), cfg.timeoutMs);
-      const res = await fetch(cfg.endpoint, {
-        method: 'POST',
-        headers: this._buildHeaders(cfg),
-        body: JSON.stringify(this._buildBody(cfg, systemPrompt, userPrompt)),
-        signal: controller.signal
-      });
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      const baseUrl = (cfg.baseUrl || '').replace(/\/$/, '');
+      let url, headers, body;
+      if (cfg.provider === 'anthropic') {
+        url = baseUrl + '/messages';
+        headers = { 'Content-Type':'application/json', 'x-api-key':cfg.apiKey,
+          'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' };
+        body = JSON.stringify({ model: cfg.model, max_tokens: maxTokens,
+          messages: [{ role:'user', content: systemPrompt + '\n\n' + userPrompt }] });
+      } else {
+        url = baseUrl + '/chat/completions';
+        headers = { 'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.apiKey };
+        body = JSON.stringify({ model: cfg.model, messages: [
+          { role:'system', content: systemPrompt },
+          { role:'user', content: userPrompt }
+        ], max_tokens: maxTokens });
+      }
+      const res = await fetch(url, { method: 'POST', headers, body, signal: controller.signal });
       clearTimeout(timeoutId);
       if (!res.ok) {
-        return { success: false, data: null, error: `HTTP ${res.status}: ${await res.text()}`, latencyMs: Date.now()-startTime };
+        let errMsg = `HTTP ${res.status}`;
+        try { const errJson = await res.json(); errMsg = errJson.error?.message || errJson.error?.type || errMsg; } catch(e){}
+        return { success: false, data: null, error: errMsg, latencyMs: Date.now()-startTime };
       }
       const json = await res.json();
       const content = this._extractContent(cfg.provider, json);
-      const match = content.match(/\{[\s\S]*\}/);
-      const data = match ? JSON.parse(match[0]) : { raw: content };
+
+      if (!expectJson) {
+        // 代码场景返回纯文本代码
+        return { success: true, data: { code: this._cleanCode(content), raw: content }, error: null, latencyMs: Date.now()-startTime };
+      }
+
+      // JSON 场景：尝试提取并解析
+      const extracted = this._extractJson(content) || content;
+      let data;
+      try {
+        data = JSON.parse(extracted);
+      } catch (e) {
+        // 尝试修复
+        const repaired = this._enhancedJsonRepair(extracted);
+        try { data = JSON.parse(repaired); }
+        catch (e2) {
+          return { success: false, data: null, error: 'AI 返回 JSON 解析失败：' + e2.message, latencyMs: Date.now()-startTime };
+        }
+      }
       return { success: true, data, error: null, latencyMs: Date.now()-startTime };
     } catch (e) {
-      return { success: false, data: null, error: e.message, latencyMs: Date.now()-startTime };
+      return { success: false, data: null, error: e.name === 'AbortError' ? '请求超时' : e.message, latencyMs: Date.now()-startTime };
     }
-    */
   }
 
-  /* ---- 辅助方法（参考实现，后续开发可用） ---- */
-  _buildHeaders(cfg) {
-    if (cfg.provider === 'anthropic') {
-      return { 'Content-Type':'application/json', 'x-api-key':cfg.apiKey,
-        'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' };
-    }
-    if (cfg.provider === 'ollama') {
-      return { 'Content-Type':'application/json' };
-    }
-    return { 'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.apiKey };
-  }
-  _buildBody(cfg, sys, user) {
-    if (cfg.provider === 'anthropic') {
-      return { model: cfg.model, max_tokens: cfg.maxTokens,
-        messages: [{ role:'user', content: sys+'\n\n'+user }] };
-    }
-    if (cfg.provider === 'ollama') {
-      return { model: cfg.model, stream: false,
-        messages: [{ role:'system', content: sys }, { role:'user', content: user }],
-        options: { temperature: cfg.temperature, num_predict: cfg.maxTokens } };
-    }
-    return { model: cfg.model, temperature: cfg.temperature, max_tokens: cfg.maxTokens,
-      messages: [{ role:'system', content: sys }, { role:'user', content: user }] };
-  }
+  /* ---- HTTP 辅助 ---- */
   _extractContent(provider, json) {
     if (provider === 'anthropic') return json.content?.map(c=>c.text).join('') || '';
-    if (provider === 'ollama') return json.message?.content || '';
     return json.choices?.[0]?.message?.content || '';
   }
+
+  /* ---- JSON 工具（移植自 code_gen.html） ---- */
+  _cleanAIResponse(str) {
+    if (!str) return '';
+    str = str.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, '');
+    str = str.replace(/<think>[\s\S]*?<\/think>/gi, '');
+    str = str.replace(/```json\s*/gi, '').replace(/```\s*/gi, '');
+    return str.trim();
+  }
+  _extractJson(str) {
+    if (!str) return null;
+    str = this._cleanAIResponse(str);
+    const start = str.indexOf('{');
+    if (start === -1) return null;
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < str.length; i++) {
+      const c = str[i];
+      if (esc) { esc = false; continue; }
+      if (c === '\\' && inStr) { esc = true; continue; }
+      if (c === '"') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (c === '{') depth++;
+      else if (c === '}') { depth--; if (depth === 0) return str.substring(start, i + 1); }
+    }
+    return str.substring(start);
+  }
+  _enhancedJsonRepair(str) {
+    let s = str;
+    // 单引号 → 双引号（字符串外）
+    let result = ''; let inStr = false, esc = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (esc) { result += c; esc = false; continue; }
+      if (c === '\\' && inStr) { result += c; esc = true; continue; }
+      if (c === '"') { inStr = !inStr; result += c; continue; }
+      if (c === "'" && !inStr) { result += '"'; continue; }
+      result += c;
+    }
+    s = result;
+    // 无引号键名
+    s = s.replace(/(\s*)(\w+)(\s*:\s*)/g, (m, pre, key, post) => {
+      if (pre.endsWith('"') || key.startsWith('"')) return m;
+      if (/^(true|false|null|\d+\.?\d*)$/.test(key)) return m;
+      return `${pre}"${key}"${post}`;
+    });
+    // 尾随逗号
+    s = s.replace(/,\s*([\]}])/g, '$1');
+    // 缺失逗号
+    s = s.replace(/}\s*"/g, '}, "');
+    s = s.replace(/}\s*{/g, '}, {');
+    s = s.replace(/]\s*"/g, '], "');
+    s = s.replace(/]\s*{/g, '], {');
+    // 数字引号
+    s = s.replace(/:\s*"(\d+\.?\d*)"(?=\s*[,}\]])/g, ': $1');
+    return s;
+  }
+  _cleanCode(str) {
+    if (!str) return '';
+    str = this._cleanAIResponse(str);
+    // 提取代码块
+    const m = str.match(/```[\w]*\n?([\s\S]*?)```/);
+    if (m) return m[1].trim();
+    return str.trim();
+  }
+
+  /* ---- Prompt 构造 ---- */
   _buildPrompt(scenario) {
     const prompts = {
-      recommend: '你是硬件电路设计专家。根据画布元件推荐下一步元件。返回JSON：{"suggestions":[{"type":"","name":"","reason":""}]}',
-      wire:      '你是硬件接线专家。根据元件生成连线和代码。返回JSON：{"wires":[{"from":"","to":"","type":"ai","valid":true}],"code":"","explanation":""}',
-      code:      '你是嵌入式编程专家。根据MCU、元件、需求生成完整代码。返回JSON：{"code":"","explanation":"","language":"arduino"}',
-      error:     '你是代码审查专家。检查嵌入式代码和接线错误。返回JSON：{"errors":[{"type":"","message":"","fix":"","severity":"error"}],"summary":""}',
-      nl:        '你是硬件工程指令解析器。解析自然语言指令。返回JSON：{"action":"wire","intent":"","components":[],"platform":"","code":"","message":""}',
-      grade:     '你是严格的硬件作业评分专家。对比学生答案和参考答案。返回JSON：{"score":0,"items":[{"category":"","score":0,"maxScore":0,"comment":""}],"overallComment":""}'
+      recommend: '你是硬件电路设计专家。根据画布元件推荐下一步元件。',
+      wire:      '你是单片机接线专家。根据元件生成接线方案。',
+      code:      '你是一个单片机编程专家。请根据用户提供的信息生成完整的代码。',
+      error:     '你是代码审查专家。检查嵌入式代码和接线错误。',
+      nl:        '你是硬件工程指令解析器。解析自然语言指令。',
+      grade:     '你是严格的硬件作业评分专家。对比学生答案和参考答案。'
     };
     return prompts[scenario] || '你是硬件工程助手';
+  }
+  _buildUserPrompt(request) {
+    // code 与 wire 场景使用 code_gen.html 的详细 prompt（按画布状态构造）
+    if (request.scenario === 'code') {
+      return this._buildCodeUserPrompt(request);
+    }
+    if (request.scenario === 'wire') {
+      return this._buildWireUserPrompt(request);
+    }
+    // 其余场景保持原 JSON 序列化结构
+    return '请求结构：\n' + JSON.stringify(request, null, 2);
+  }
+  _buildCodeUserPrompt(req) {
+    const p = req.payload || {};
+    const components = (req.context?.components || []).map(c => {
+      const pins = (c.pins || []).map(p => p.name).join('/');
+      return `${c.name}(${pins})`;
+    }).join('，') || '无';
+    const pinConfig = p.pinConfig || {};
+    const pinDescs = Object.keys(pinConfig).map(k => `${k}: ${JSON.stringify(pinConfig[k])}`).join('；') || '自动分配';
+    return `请根据以下信息生成完整的代码：
+
+【单片机型号】${p.mcu || req.context?.platform || '未指定'}
+【外接元件】
+${components}
+【引脚配置】${pinDescs}
+【功能需求】${p.requirement || ''}
+
+要求：
+1. 只输出代码，不要输出解释性文字（代码中的注释除外）
+2. 代码需要包含完整的引脚定义和初始化
+3. 如果是 Arduino 平台，使用 setup() + loop() 结构；如果是 ESP32/ESP8266，使用 Arduino 框架
+4. 代码注释使用中文
+5. 代码要可以直接编译运行`;
+  }
+  _buildWireUserPrompt(req) {
+    const p = req.payload || {};
+    const boards = req.context?.boards || [];
+    const components = req.context?.components || [];
+    const board = boards[0];
+    const mcu = board?.name || req.context?.platform || '未指定';
+    const boardId = board?.id || 'mcu';
+    // 构造元件描述（含引脚相对位置）
+    const compLines = components.map((c, idx) => {
+      const pins = (c.pins || []).map(p => `{"id":"${p.id}","name":"${p.name}","type":"${p.type}"}`).join(',');
+      return `{"compType":"${c.type}","compId":"${c.id}","name":"${c.name}","pins":[${pins}]}`;
+    }).join(',\n    ');
+    const mcuPins = (board?.pins || []).map(p => `{"id":"${p.id}","name":"${p.name}","type":"${p.type}"}`).join(',');
+    const compIdsHint = components.length
+      ? components.map(c => `${c.name}→"${c.id}"`).join('，')
+      : '（无外接元件）';
+    return `根据以下信息生成接线方案。
+
+【单片机】${mcu}（id: "${boardId}"）
+【MCU 引脚】[${mcuPins}]
+【外接元件】
+    ${compLines}
+【接线意图】${p.intent || ''}
+
+你的回答必须是一个合法的JSON对象，遵守以下规则：
+- 不要用markdown代码块，直接输出JSON
+- 不要在JSON中写注释
+- 所有字符串用双引号
+- 数字不要加引号
+- 不要有多余的尾随逗号
+- 键名必须用双引号包裹
+
+JSON结构如下（仅参考格式，内容根据实际接线填写）：
+{"components":[],"wires":[{"from":{"component":"${boardId}","pin":"引脚id"},"to":{"component":"元件id","pin":"引脚id"},"label":"连线说明"}],"notes":"接线说明"}
+
+关键规则：
+1. from/to 中的 component 必须使用上面给出的真实 id
+   - 开发板的 id 是 "${boardId}"
+   - 外接元件 id：${compIdsHint}
+2. from/to 中的 pin 必须使用上面 pins 数组中给出的真实 pin 的 id（不是 name）
+3. 开发板与元件的连线：通常 from 用开发板引脚，to 用元件引脚
+4. 根据单片机型号使用真实的引脚
+5. wires 数组只包含实际需要的连线，每条连线都要能对应到上面的元件和引脚
+6. 不要编造不存在的元件 id 或引脚 id`;
   }
 
   /* ============ 6 个场景方法（标准化入参，见 AI_SCHEMAS） ============ */
@@ -1152,7 +1547,7 @@ class AIAdapter {
     return this._request(request);
   }
 
-  /** 场景 3：代码生成 —— 根据画布元件 / MCU / 需求生成嵌入式代码 */
+  /** 场景 3：代码生成 —— 根据画布元件 / MCU / 需求生成嵌入式代码（返回纯文本代码） */
   async generateCode(ctx) {
     const request = {
       scenario: 'code',
@@ -1167,7 +1562,7 @@ class AIAdapter {
         pinConfig:   ctx.pinConfig || {}
       }
     };
-    return this._request(request);
+    return this._request(request, { expectJson: false, maxTokens: 4096 });
   }
 
   /** 场景 4：逆向错误检测 —— 检查代码与接线的错误（语法/电气/逻辑） */
@@ -1228,7 +1623,7 @@ class AIAdapter {
 }
 
 /* ============================================================
- * 第三层：AIStatusUI - 全局 AI 状态标签 + 右下角指示器刷新
+ * 第三层：AIStatusUI - 全局 AI 状态标签 + Header Key/Model 选择器刷新
  * ============================================================ */
 class AIStatusUI {
   constructor(config) {
@@ -1237,19 +1632,76 @@ class AIStatusUI {
     this.refresh();
   }
   refresh() {
-    const cfg = this.config.getConfig();
+    const cfg = this.config.getConfig();   // 含 model
     const tag = document.getElementById('ai-status-tag');
     const txt = document.getElementById('ai-status-text');
     const globalTag = document.getElementById('global-ai-status');
     const globalTxt = document.getElementById('global-ai-text');
     const configured = this.config.isConfigured();
+    const providerName = cfg ? this._providerName(cfg.provider) : '';
     const label = configured
-      ? `${cfg.provider.toUpperCase()} · ${cfg.model}`
+      ? `${providerName} · ${cfg.model}`
       : '未配置 AI';
     if (tag)   { tag.className = 'ai-status ' + (configured ? 'external' : 'unconfigured'); }
     if (txt)   { txt.textContent = label; }
     if (globalTag) { globalTag.className = 'global-ai-status ' + (configured ? 'external' : 'local'); }
     if (globalTxt) { globalTxt.textContent = configured ? label : '本地未配置'; }
+    this._renderHeaderKeySelector();
+  }
+  _providerName(p) {
+    const map = { openai: 'OpenAI', deepseek: 'DeepSeek', anthropic: 'Anthropic', mimo: 'MiMo', ollama: 'Ollama', custom: '自定义' };
+    return map[p] || p || '';
+  }
+  _renderHeaderKeySelector() {
+    const wrap = document.getElementById('header-key-selector');
+    const keySel = document.getElementById('header-key-select');
+    const modelSel = document.getElementById('header-model-select');
+    const noKeyHint = document.getElementById('no-key-hint');
+    if (!wrap || !keySel || !modelSel) return;
+
+    const configs = this.config.getAll();
+    const activeId = this.config.getActiveId();
+    const active = activeId ? configs.find(c => c.id === activeId) : null;
+
+    if (configs.length === 0) {
+      keySel.style.display = 'none';
+      modelSel.style.display = 'none';
+      noKeyHint.style.display = '';
+      noKeyHint.textContent = '未配置 Key';
+      // 隐藏 label
+      wrap.querySelectorAll('label').forEach(l => l.style.display = 'none');
+      return;
+    }
+    // 显示 label
+    wrap.querySelectorAll('label').forEach(l => l.style.display = '');
+    noKeyHint.style.display = 'none';
+    keySel.style.display = '';
+
+    // 渲染 Key 选择器
+    keySel.innerHTML = configs.map(c => {
+      const sel = c.id === activeId ? ' selected' : '';
+      const pn = this._providerName(c.provider);
+      const label = `${pn} (${AIConfig.keyLast4(c.apiKey)})`;
+      return `<option value="${c.id}"${sel}>${this._esc(label)}</option>`;
+    }).join('');
+
+    // 渲染模型选择器
+    if (active && (active.models || []).length > 0) {
+      const curModel = this.config.getActiveModel(active.id, active.models);
+      modelSel.style.display = '';
+      modelSel.innerHTML = active.models.map(m => {
+        const sel = m === curModel ? ' selected' : '';
+        return `<option value="${this._esc(m)}"${sel}>${this._esc(m)}</option>`;
+      }).join('');
+    } else {
+      modelSel.style.display = 'none';
+      modelSel.innerHTML = '';
+    }
+  }
+  _esc(s) {
+    const div = document.createElement('div');
+    div.textContent = s == null ? '' : String(s);
+    return div.innerHTML;
   }
 }
 
@@ -1291,7 +1743,8 @@ class AppController {
   /* ============ 初始化 ============ */
   _init() {
     this._renderComponentGrid();
-    this._renderBoardLibrary();
+    // 初始化时自动添加默认开发板（Arduino Uno）
+    this._switchBoard('arduino_uno');
     this._bindModeSwitcher();
     this._bindCanvasTools();
     this._bindAITools();
@@ -1325,97 +1778,97 @@ class AppController {
 
     // LED: Anode(信号左) / Cathode(GND左)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'led', name:'LED', icon:'💡', width:W, height:H, pins:[
+    comps.push({ type:'led', name:'LED', icon:'💡', width:W, height:H, alias:['发光二极管','灯'], pins:[
       P.left('anode','Anode','digital',0,2), P.left('cathode','Cathode','ground',1,2)
     ]}); }
 
     // 按钮: VCC/Signal/GND (右侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'button', name:'按钮', icon:'🔘', width:W, height:H, pins:[
+    comps.push({ type:'button', name:'按钮', icon:'🔘', width:W, height:H, alias:['按键','开关','button'], pins:[
       P.right('gnd','GND','ground',0,3), P.right('signal','Signal','digital',1,3), P.right('vcc','VCC','power',2,3)
     ]}); }
 
     // 蜂鸣器: VCC/SIG/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'buzzer', name:'蜂鸣器', icon:'🔊', width:W, height:H, pins:[
+    comps.push({ type:'buzzer', name:'蜂鸣器', icon:'🔊', width:W, height:H, alias:['蜂鸣','声响','buzzer'], pins:[
       P.left('vcc','VCC','power',0,3), P.left('sig','SIG','digital',1,3), P.left('gnd','GND','ground',2,3)
     ]}); }
 
     // 舵机: Signal/VCC/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'servo', name:'舵机 SG90', icon:'⚙️', width:W, height:H, pins:[
+    comps.push({ type:'servo', name:'舵机 SG90', icon:'⚙️', width:W, height:H, alias:['舵机','伺服','servo','sg90'], pins:[
       P.left('signal','Signal','digital',0,3), P.left('vcc','VCC','power',1,3), P.left('gnd','GND','ground',2,3)
     ]}); }
 
     // 超声波: VCC/TRIG/ECHO/GND (左侧, width=100)
     { const W=100, H=55, P=makePins(W,H);
-    comps.push({ type:'ultrasonic', name:'超声波 HC-SR04', icon:'📡', width:W, height:H, pins:[
+    comps.push({ type:'ultrasonic', name:'超声波 HC-SR04', icon:'📡', width:W, height:H, alias:['超声波','测距','hc-sr04','sr04'], pins:[
       P.left('vcc','VCC','power',0,4), P.left('trig','TRIG','digital',1,4), P.left('echo','ECHO','digital',2,4), P.left('gnd','GND','ground',3,4)
     ]}); }
 
     // LCD1602: VCC/GND/SDA/SCL (右侧, width=120)
     { const W=120, H=60, P=makePins(W,H);
-    comps.push({ type:'lcd1602', name:'LCD 1602 I2C', icon:'🖥️', width:W, height:H, pins:[
+    comps.push({ type:'lcd1602', name:'LCD 1602 I2C', icon:'🖥️', width:W, height:H, alias:['lcd','1602','显示屏','液晶'], pins:[
       P.right('vcc','VCC','power',0,4), P.right('gnd','GND','ground',1,4), P.right('sda','SDA','i2c',2,4), P.right('scl','SCL','i2c',3,4)
     ]}); }
 
     // DHT11: VCC/DATA/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'dht11', name:'温湿度 DHT11', icon:'🌡️', width:W, height:H, pins:[
+    comps.push({ type:'dht11', name:'温湿度 DHT11', icon:'🌡️', width:W, height:H, alias:['温湿度','dht11','dht','温度','湿度'], pins:[
       P.left('vcc','VCC','power',0,3), P.left('sig','DATA','digital',1,3), P.left('gnd','GND','ground',2,3)
     ]}); }
 
     // 继电器: VCC/IN/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'relay', name:'继电器', icon:'🔀', width:W, height:H, pins:[
+    comps.push({ type:'relay', name:'继电器', icon:'🔀', width:W, height:H, alias:['relay','继电'], pins:[
       P.left('vcc','VCC','power',0,3), P.left('sig','IN','digital',1,3), P.left('gnd','GND','ground',2,3)
     ]}); }
 
     // 电位器: VCC/SIG(模拟)/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'potentiometer', name:'电位器', icon:'🎚️', width:W, height:H, pins:[
+    comps.push({ type:'potentiometer', name:'电位器', icon:'🎚️', width:W, height:H, alias:['电位器','旋钮','potentiometer'], pins:[
       P.left('vcc','VCC','power',0,3), P.left('sig','SIG','analog',1,3), P.left('gnd','GND','ground',2,3)
     ]}); }
 
     // 光敏电阻: VCC/SIG(模拟)/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'photoresistor', name:'光敏电阻', icon:'🌅', width:W, height:H, pins:[
+    comps.push({ type:'photoresistor', name:'光敏电阻', icon:'🌅', width:W, height:H, alias:['光敏','光线','photoresistor','ldr'], pins:[
       P.left('vcc','VCC','power',0,3), P.left('sig','SIG','analog',1,3), P.left('gnd','GND','ground',2,3)
     ]}); }
 
     // RGB LED: R/G/B/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'rgb_led', name:'RGB LED', icon:'🌈', width:W, height:H, pins:[
+    comps.push({ type:'rgb_led', name:'RGB LED', icon:'🌈', width:W, height:H, alias:['rgb','彩色灯'], pins:[
       P.left('r','R','digital',0,4), P.left('g','G','digital',1,4), P.left('b','B','digital',2,4), P.left('gnd','GND','ground',3,4)
     ]}); }
 
     // 直流电机: IN1/IN2 (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'motor', name:'直流电机', icon:'🔄', width:W, height:H, pins:[
+    comps.push({ type:'motor', name:'直流电机', icon:'🔄', width:W, height:H, alias:['电机','马达','motor'], pins:[
       P.left('in1','IN1','digital',0,2), P.left('in2','IN2','digital',1,2)
     ]}); }
 
     // 红外接收: VCC/OUT/GND (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'ir', name:'红外接收', icon:'📶', width:W, height:H, pins:[
+    comps.push({ type:'ir', name:'红外接收', icon:'📶', width:W, height:H, alias:['红外','ir'], pins:[
       P.left('vcc','VCC','power',0,3), P.left('sig','OUT','digital',1,3), P.left('gnd','GND','ground',2,3)
     ]}); }
 
     // OLED: VCC/GND/SCL/SDA (右侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'oled', name:'OLED 0.96"', icon:'📱', width:W, height:H, pins:[
+    comps.push({ type:'oled', name:'OLED 0.96"', icon:'📱', width:W, height:H, alias:['oled','显示屏'], pins:[
       P.right('vcc','VCC','power',0,4), P.right('gnd','GND','ground',1,4), P.right('scl','SCL','i2c',2,4), P.right('sda','SDA','i2c',3,4)
     ]}); }
 
     // 摇杆: GND/VCC/VRx/VRy/SW (左侧)
     { const W=80, H=55, P=makePins(W,H);
-    comps.push({ type:'joystick', name:'摇杆模块', icon:'🎮', width:W, height:H, pins:[
+    comps.push({ type:'joystick', name:'摇杆模块', icon:'🎮', width:W, height:H, alias:['摇杆','joystick'], pins:[
       P.left('gnd','GND','ground',0,5), P.left('vcc','VCC','power',1,5), P.left('vrx','VRx','analog',2,5), P.left('vry','VRy','analog',3,5), P.left('sw','SW','digital',4,5)
     ]}); }
 
     // 步进电机 ULN2003: IN1-IN4/VCC/GND (左侧, width=110)
     { const W=110, H=55, P=makePins(W,H);
-    comps.push({ type:'stepper', name:'步进电机 ULN2003', icon:'⚙️', width:W, height:H, pins:[
+    comps.push({ type:'stepper', name:'步进电机 ULN2003', icon:'⚙️', width:W, height:H, alias:['步进','stepper'], pins:[
       P.left('in1','IN1','digital',0,6), P.left('in2','IN2','digital',1,6), P.left('in3','IN3','digital',2,6),
       P.left('in4','IN4','digital',3,6), P.left('vcc','VCC','power',4,6), P.left('gnd','GND','ground',5,6)
     ]}); }
@@ -1454,32 +1907,6 @@ class AppController {
     return map[type] || '🔧';
   }
 
-  /* 渲染开发板库（内置常用板型） */
-  _renderBoardLibrary() {
-    const wrap = document.getElementById('board-library');
-    if (!wrap) return;
-    wrap.innerHTML = '';
-    const boards = [
-      { type:'arduino_uno',  name:'Arduino Uno R3' },
-      { type:'arduino_nano', name:'Arduino Nano' },
-      { type:'esp32',        name:'ESP32 DevKit' },
-      { type:'esp8266',      name:'ESP8266 NodeMCU' },
-      { type:'stm32f103',    name:'STM32F103 Blue Pill' },
-      { type:'rp2040',       name:'Raspberry Pi Pico' }
-    ];
-    boards.forEach(b => {
-      const el = document.createElement('div');
-      el.className = 'board-item';
-      el.innerHTML = `<span>🔲</span><span>${b.name}</span>`;
-      el.addEventListener('click', () => this._addBoardToCanvas(b.type));
-      el.draggable = true;
-      el.addEventListener('dragstart', (e) => {
-        e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'board', type: b.type }));
-      });
-      wrap.appendChild(el);
-    });
-  }
-
   /* 添加元件到画布 */
   _addComponentToCanvas(type) {
     const def = this.componentLib.find(c => c.type === type);
@@ -1496,15 +1923,6 @@ class AppController {
       y: 80 + (offset % 120)
     });
     globalUtils.success(`已添加 ${def.name}`);
-  }
-
-  /* 添加开发板到画布（生成默认引脚） */
-  _addBoardToCanvas(type) {
-    this.currentPlatform = type;
-    const board = this._genDefaultBoard(type);
-    this.engine.addBoard(board);
-    document.getElementById('status-platform').textContent = board.name;
-    globalUtils.success(`已添加 ${board.name}`);
   }
 
   /* 根据类型生成默认开发板（内置引脚定义，离线可用） */
@@ -1781,20 +2199,35 @@ class AppController {
 
   /* ============ AI 工具按钮 ============ */
   _bindAITools() {
-    document.getElementById('btn-ai-wire').addEventListener('click', () => this._actionAIWire());
-    document.getElementById('btn-ai-code').addEventListener('click', () => this._actionAICode());
+    document.getElementById('btn-gen-ai').addEventListener('click', () => this._actionAIGenerate());
     document.getElementById('btn-ai-error').addEventListener('click', () => this._actionAIError());
-    document.getElementById('btn-gen-code').addEventListener('click',  () => this._actionAICode());
     document.getElementById('btn-copy-code').addEventListener('click', () => {
-      const code = document.getElementById('code-output').innerText;
-      if (!code || code.indexOf('点击') === 0) return globalUtils.warning('暂无代码可复制');
+      const el = document.getElementById('code-output');
+      if (el.className.includes('empty')) return globalUtils.warning('暂无代码可复制');
+      const code = el.innerText;
       navigator.clipboard.writeText(code).then(() => globalUtils.success('代码已复制'));
     });
-    document.getElementById('btn-clear-code').addEventListener('click', () => {
-      const el = document.getElementById('code-output');
-      el.className = 'code-box empty';
-      el.textContent = '点击「AI 生成代码」，根据画布元件与需求生成嵌入式代码';
+    // 开发板型号切换：自动替换画布上的板子（保留元件，清除旧连线）
+    document.getElementById('mcu-select').addEventListener('change', (e) => {
+      this._switchBoard(e.target.value);
     });
+  }
+
+  /* 切换开发板：移除旧板子 + 旧连线，保留元件，添加新板子 */
+  _switchBoard(type) {
+    // 清除所有现有板子
+    [...this.engine.boards].forEach(b => this.engine.deleteObject(b));
+    // 清除所有连线（板子没了，线也无意义）
+    this.connTool.clearAll();
+    this.engine.wireLayer.innerHTML = '';
+    // 添加新板子
+    this.currentPlatform = type;
+    const board = this._genDefaultBoard(type);
+    this.engine.addBoard(board);
+    document.getElementById('status-platform').textContent = board.name;
+    // 同步下拉框（防止程序化切换时不同步）
+    document.getElementById('mcu-select').value = type;
+    globalUtils.success(`已切换到 ${board.name}`);
   }
 
   /* ============ AI 配置弹窗 ============ */
@@ -1809,55 +2242,312 @@ class AppController {
       });
     });
     document.getElementById('cfg-save').addEventListener('click', () => this._saveAIConfig());
+    document.getElementById('cfg-test').addEventListener('click', () => this._testAIConfig());
+    document.getElementById('cfg-clear').addEventListener('click', () => this._clearAIConfigForm());
+    document.getElementById('cfg-add-model').addEventListener('click', () => this._addCfgModelInput(''));
+    document.getElementById('cfg-provider').addEventListener('change', (e) => this._onCfgProviderChange(e));
+    // 模型输入实时更新结果区
+    document.getElementById('cfg-model-list').addEventListener('input', (e) => {
+      if (e.target.classList.contains('cfg-model-input')) this._renderCfgModelResults();
+    });
+    // Header Key/Model 选择器
+    document.getElementById('header-key-select').addEventListener('change', (e) => {
+      if (this._aiBusy) return;
+      this.aiConfig.activateConfig(e.target.value);
+    });
+    document.getElementById('header-model-select').addEventListener('change', (e) => {
+      if (this._aiBusy) return;
+      const cfg = this.aiConfig.getConfig();
+      if (cfg) this.aiConfig.setActiveModel(cfg.id, e.target.value);
+    });
+    // 默认填表
     this._loadAIConfigForm();
+    this._renderCfgList();
   }
   _openAIConfig() {
     this._loadAIConfigForm();
+    this._renderCfgList();
     document.getElementById('ai-config-modal').classList.add('show');
   }
-  _loadAIConfigForm() {
-    const c = this.aiConfig.getConfig();
-    document.getElementById('cfg-provider').value    = c.provider;
-    document.getElementById('cfg-endpoint').value    = c.endpoint;
-    document.getElementById('cfg-apikey').value      = c.apiKey;
-    document.getElementById('cfg-model').value       = c.model;
-    document.getElementById('cfg-temperature').value = c.temperature;
-    document.getElementById('cfg-maxtokens').value   = c.maxTokens;
-    document.getElementById('cfg-timeout').value     = c.timeoutMs;
-  }
-  _saveAIConfig() {
-    const cfg = {
-      provider:    document.getElementById('cfg-provider').value.trim(),
-      endpoint:    document.getElementById('cfg-endpoint').value.trim(),
-      apiKey:      document.getElementById('cfg-apikey').value.trim(),
-      model:       document.getElementById('cfg-model').value.trim(),
-      temperature: parseFloat(document.getElementById('cfg-temperature').value),
-      maxTokens:   parseInt(document.getElementById('cfg-maxtokens').value),
-      timeoutMs:   parseInt(document.getElementById('cfg-timeout').value)
+  _onCfgProviderChange(e) {
+    const defaults = {
+      openai:    { baseUrl: 'https://api.openai.com/v1',    defaultModel: 'gpt-3.5-turbo' },
+      deepseek:  { baseUrl: 'https://api.deepseek.com/v1',  defaultModel: 'deepseek-chat' },
+      anthropic: { baseUrl: 'https://api.anthropic.com/v1', defaultModel: 'claude-3-5-sonnet-20241022' },
+      mimo:      { baseUrl: 'https://token-plan-cn.xiaomimimo.com/v1', defaultModel: 'mimo-v2.5' },
+      custom:    { baseUrl: '', defaultModel: '' }
     };
-    // 表单校验（严格遵守硬约束）
-    if (!cfg.endpoint || !cfg.model) {
-      return globalUtils.error('AI 服务地址和模型名称不能为空');
-    }
-    try { new URL(cfg.endpoint); } catch(e) {
-      return globalUtils.error('API 服务地址格式错误，请输入完整 URL');
-    }
-    if (cfg.provider !== 'ollama' && !cfg.apiKey) {
-      return globalUtils.error('该服务商需要 API 密钥（Ollama 可为空）');
-    }
-    if (isNaN(cfg.temperature) || cfg.temperature < 0 || cfg.temperature > 1) {
-      return globalUtils.error('温度范围必须为 0~1');
-    }
-    if (isNaN(cfg.maxTokens) || cfg.maxTokens < 100) {
-      return globalUtils.error('最大 Tokens 必须 ≥ 100');
-    }
-    if (isNaN(cfg.timeoutMs) || cfg.timeoutMs < 1000) {
-      return globalUtils.error('超时时间必须 ≥ 1000ms');
-    }
-    this.aiConfig.save(cfg);
-    globalUtils.success('AI 配置已保存');
-    document.getElementById('ai-config-modal').classList.remove('show');
+    const d = defaults[e.target.value] || defaults.custom;
+    document.getElementById('cfg-baseurl').value = d.baseUrl;
+    const models = this._getCfgModels();
+    if (models.length === 0 && d.defaultModel) this._setCfgModels([d.defaultModel]);
   }
+
+  /* 模型输入管理 */
+  _addCfgModelInput(value) {
+    const list = document.getElementById('cfg-model-list');
+    const row = document.createElement('div');
+    row.className = 'model-row';
+    row.innerHTML = `<input type="text" class="cfg-model-input" placeholder="例如：gpt-3.5-turbo" value="${this._escAttr(value || '')}" /><button type="button" class="btn-del-model">×</button>`;
+    row.querySelector('.btn-del-model').addEventListener('click', () => {
+      const rows = list.querySelectorAll('.model-row');
+      if (rows.length <= 1) { row.querySelector('input').value = ''; }
+      else row.remove();
+      this._renderCfgModelResults();
+    });
+    list.appendChild(row);
+  }
+  _getCfgModels() {
+    return Array.from(document.querySelectorAll('#cfg-model-list .cfg-model-input'))
+      .map(i => i.value.trim()).filter(v => v);
+  }
+  _setCfgModels(models) {
+    const list = document.getElementById('cfg-model-list');
+    list.innerHTML = '';
+    if (!models || models.length === 0) this._addCfgModelInput('');
+    else models.forEach(m => this._addCfgModelInput(m));
+  }
+  _renderCfgModelResults() {
+    const models = this._getCfgModels();
+    const el = document.getElementById('cfg-model-results');
+    if (models.length === 0 || Object.keys(this._cfgModelResults || {}).length === 0) {
+      el.classList.remove('show');
+      el.innerHTML = '';
+      return;
+    }
+    el.classList.add('show');
+    el.innerHTML = models.map(m => {
+      const r = (this._cfgModelResults || {})[m];
+      let icon, cls, status;
+      if (r === undefined) { icon = '○'; cls = ''; status = '未测试'; }
+      else if (r === 'testing') { icon = '⟳'; cls = 'testing'; status = '测试中...'; }
+      else if (r === true) { icon = '✓'; cls = 'pass'; status = '通过'; }
+      else { icon = '✗'; cls = 'fail'; status = '失败'; }
+      return `<div class="model-result-item ${cls}"><span class="icon">${icon}</span><span class="mr-name">${this._escHtml(m)}</span><span class="mr-status">${status}</span></div>`;
+    }).join('');
+  }
+
+  /* 加载激活配置到表单 */
+  _loadAIConfigForm() {
+    const cfg = this.aiConfig.getConfig();
+    this._cfgEditingId = cfg ? cfg.id : null;
+    this._cfgModelResults = {};
+    if (cfg) {
+      // 编辑模式：填入已保存的配置（模型标记为已测试通过）
+      document.getElementById('cfg-name').value = cfg.name || '';
+      document.getElementById('cfg-provider').value = cfg.provider || 'openai';
+      document.getElementById('cfg-apikey').value = cfg.apiKey || '';
+      document.getElementById('cfg-baseurl').value = cfg.baseUrl || '';
+      this._setCfgModels(cfg.models || []);
+      (cfg.models || []).forEach(m => { this._cfgModelResults[m] = true; });
+    } else {
+      // 空表单
+      document.getElementById('cfg-name').value = '';
+      document.getElementById('cfg-provider').value = 'openai';
+      document.getElementById('cfg-apikey').value = '';
+      document.getElementById('cfg-baseurl').value = 'https://api.openai.com/v1';
+      this._setCfgModels(['gpt-3.5-turbo']);
+      this._cfgModelResults = {};
+    }
+    this._renderCfgModelResults();
+    this._setCfgStatus('', '');
+  }
+  _clearAIConfigForm() {
+    this._cfgEditingId = null;
+    this._cfgModelResults = {};
+    document.getElementById('cfg-name').value = '';
+    document.getElementById('cfg-provider').value = 'openai';
+    document.getElementById('cfg-apikey').value = '';
+    document.getElementById('cfg-baseurl').value = 'https://api.openai.com/v1';
+    this._setCfgModels(['gpt-3.5-turbo']);
+    this._renderCfgModelResults();
+    this._setCfgStatus('', '');
+  }
+  _setCfgStatus(type, msg) {
+    const el = document.getElementById('cfg-status');
+    if (!type) { el.style.display = 'none'; el.textContent = ''; el.className = 'status'; return; }
+    el.style.display = 'block';
+    el.className = 'status ' + type;
+    el.textContent = msg;
+  }
+
+  /* 测试模型 */
+  async _testAIConfig() {
+    const apiKey = document.getElementById('cfg-apikey').value.trim();
+    const baseUrl = document.getElementById('cfg-baseurl').value.trim().replace(/\/$/, '');
+    const provider = document.getElementById('cfg-provider').value;
+    const models = this._getCfgModels();
+    const btn = document.getElementById('cfg-test');
+    if (!apiKey) return this._setCfgStatus('error', '请先填入 API Key');
+    if (!baseUrl) return this._setCfgStatus('error', '请输入 Base URL');
+    if (models.length === 0) return this._setCfgStatus('error', '请至少输入一个模型名称');
+    // 表单内重名检查
+    const seen = {}; const dups = [];
+    models.forEach(m => { if (seen[m]) { if (!dups.includes(m)) dups.push(m); } else seen[m] = true; });
+    if (dups.length) return this._setCfgStatus('error', '模型名称重复：' + dups.join('、'));
+
+    btn.disabled = true;
+    this._cfgModelResults = {};
+    models.forEach(m => { this._cfgModelResults[m] = undefined; });
+    this._renderCfgModelResults();
+    this._setCfgStatus('loading', '正在依次测试 ' + models.length + ' 个模型...');
+
+    const TEST_PROMPT = '请回复"Key有效，测试通过"这八个字，不要回复其他内容。';
+    for (let i = 0; i < models.length; i++) {
+      const model = models[i];
+      this._cfgModelResults[model] = 'testing';
+      this._renderCfgModelResults();
+      this._setCfgStatus('loading', `测试 ${i+1}/${models.length}：${model}...`);
+      try {
+        let res;
+        if (provider === 'anthropic') {
+          res = await fetch(baseUrl + '/messages', {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json', 'x-api-key':apiKey, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+            body: JSON.stringify({ model, max_tokens: 50, messages: [{ role:'user', content: TEST_PROMPT }] })
+          });
+        } else {
+          res = await fetch(baseUrl + '/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+apiKey },
+            body: JSON.stringify({ model, messages: [{ role:'user', content: TEST_PROMPT }], max_tokens: 50 })
+          });
+        }
+        if (!res.ok) {
+          let msg = `HTTP ${res.status}`;
+          try { const j = await res.json(); msg = j.error?.message || j.error?.type || msg; } catch(e){}
+          this._cfgModelResults[model] = false;
+        } else {
+          this._cfgModelResults[model] = true;
+        }
+      } catch (err) {
+        this._cfgModelResults[model] = false;
+      }
+      this._renderCfgModelResults();
+    }
+    const passed = models.filter(m => this._cfgModelResults[m] === true).length;
+    const failed = models.length - passed;
+    if (failed === 0) this._setCfgStatus('success', `全部 ${passed} 个模型测试通过！`);
+    else this._setCfgStatus('error', `${passed} 个通过，${failed} 个失败，请删除失败的模型后再保存`);
+    btn.disabled = false;
+  }
+
+  /* 保存配置 */
+  _saveAIConfig() {
+    let name = document.getElementById('cfg-name').value.trim();
+    const provider = document.getElementById('cfg-provider').value;
+    const apiKey = document.getElementById('cfg-apikey').value.trim();
+    const baseUrl = document.getElementById('cfg-baseurl').value.trim();
+    const models = this._getCfgModels();
+    if (!apiKey) return this._setCfgStatus('error', '请先填入 API Key');
+    if (!baseUrl) return this._setCfgStatus('error', '请输入 Base URL');
+    if (models.length === 0) return this._setCfgStatus('error', '请至少输入一个模型名称');
+    if (!name) { name = this._providerName(provider); document.getElementById('cfg-name').value = name; }
+    // 表单内重名
+    const seen = {}; const localDups = [];
+    models.forEach(m => { if (seen[m]) { if (!localDups.includes(m)) localDups.push(m); } else seen[m] = true; });
+    if (localDups.length) return this._setCfgStatus('error', '模型名称重复：' + localDups.join('、'));
+    // 必须测试通过
+    const untested = models.filter(m => this._cfgModelResults[m] === undefined);
+    const failed = models.filter(m => this._cfgModelResults[m] === false);
+    if (untested.length || failed.length) {
+      const bad = [...untested.map(m => m + '（未测试）'), ...failed.map(m => m + '（未通过）')];
+      return this._setCfgStatus('error', '以下模型未通过测试：' + bad.join('、'));
+    }
+    // 跨配置重复检查（Key+model 唯一）
+    const configs = this.aiConfig.getAll();
+    const dupModels = [];
+    models.forEach(m => {
+      const dup = configs.find(c => c.apiKey === apiKey && c.id !== this._cfgEditingId && (c.models || []).includes(m));
+      if (dup) dupModels.push(m + '（已存在于「' + dup.name + '」）');
+    });
+    if (dupModels.length) return this._setCfgStatus('error', '模型已存在：' + dupModels.join('、'));
+
+    const isNew = !this._cfgEditingId;
+    const cfg = { id: this._cfgEditingId || undefined, name, provider, apiKey, baseUrl, models };
+    const savedId = this.aiConfig.saveConfig(cfg);
+    // 若是新增且无激活配置，激活它
+    if (!this.aiConfig.getActiveId()) this.aiConfig.activateConfig(savedId);
+    this._cfgEditingId = savedId;
+    this._setCfgStatus('success', '配置已保存到本地');
+    this._renderCfgList();
+    globalUtils.success('AI 配置已保存');
+    // 新增后清空表单（编辑保留）
+    if (isNew) this._clearAIConfigForm();
+  }
+  _providerName(p) {
+    const map = { openai: 'OpenAI', deepseek: 'DeepSeek', anthropic: 'Anthropic', mimo: '小米 MiMo', ollama: 'Ollama', custom: '自定义' };
+    return map[p] || p || '自定义';
+  }
+  _keyLast4(k) { return AIConfig.keyLast4(k); }
+
+  /* 渲染已保存配置列表 */
+  _renderCfgList() {
+    const wrap = document.getElementById('cfg-list');
+    const configs = this.aiConfig.getAll();
+    const activeId = this.aiConfig.getActiveId();
+    if (configs.length === 0) {
+      wrap.innerHTML = '<div class="cfg-empty">暂无保存的配置</div>';
+      return;
+    }
+    wrap.innerHTML = configs.map(c => {
+      const isActive = c.id === activeId;
+      const pn = this._providerName(c.provider);
+      const detail = `${pn} · ${this._keyLast4(c.apiKey)} · ${(c.models || []).length}个模型`;
+      return `<div class="cfg-item${isActive ? ' active' : ''}" data-id="${c.id}">
+        <div class="cfg-item-info" data-act="edit" data-id="${c.id}">
+          <div class="cfg-item-name">${this._escHtml(c.name)}${isActive ? ' <span style="font-size:10px;color:var(--primary-1);">（使用中）</span>' : ''}</div>
+          <div class="cfg-item-detail">${this._escHtml(detail)}</div>
+        </div>
+        <div class="cfg-item-actions">
+          <button class="btn-use" data-act="use" data-id="${c.id}">${isActive ? '使用中' : '切换'}</button>
+          <button class="btn-edit" data-act="edit" data-id="${c.id}">编辑</button>
+          <button class="btn-del" data-act="del" data-id="${c.id}">删除</button>
+        </div>
+      </div>`;
+    }).join('');
+    // 绑定操作
+    wrap.querySelectorAll('[data-act]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const act = btn.dataset.act;
+        const id = btn.dataset.id;
+        if (act === 'use') this._activateCfg(id);
+        else if (act === 'edit') this._editCfg(id);
+        else if (act === 'del') this._deleteCfg(id);
+      });
+    });
+  }
+  _activateCfg(id) {
+    this.aiConfig.activateConfig(id);
+    this._renderCfgList();
+    globalUtils.success('已切换为当前配置');
+  }
+  _editCfg(id) {
+    const cfg = this.aiConfig.getAll().find(c => c.id === id);
+    if (!cfg) return;
+    this._cfgEditingId = id;
+    this._cfgModelResults = {};
+    (cfg.models || []).forEach(m => { this._cfgModelResults[m] = true; });
+    document.getElementById('cfg-name').value = cfg.name || '';
+    document.getElementById('cfg-provider').value = cfg.provider || 'openai';
+    document.getElementById('cfg-apikey').value = cfg.apiKey || '';
+    document.getElementById('cfg-baseurl').value = cfg.baseUrl || '';
+    this._setCfgModels(cfg.models || []);
+    this._renderCfgModelResults();
+    this._setCfgStatus('', '');
+  }
+  _deleteCfg(id) {
+    const cfg = this.aiConfig.getAll().find(c => c.id === id);
+    if (!cfg) return;
+    if (!confirm('确定删除配置 "' + cfg.name + '" 吗？')) return;
+    this.aiConfig.deleteConfig(id);
+    if (this._cfgEditingId === id) this._clearAIConfigForm();
+    this._renderCfgList();
+    globalUtils.success('配置已删除');
+  }
+  _escHtml(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  _escAttr(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
   /* ============ 底部 NL 指令栏 ============ */
   _bindNLBar() {
@@ -1916,12 +2606,8 @@ class AppController {
             width: def.width, height: def.height,
             pins: def.pins.map(p => ({ ...p })), x: sp.x, y: sp.y
           });
-        } else if (data.kind === 'board') {
-          const board = this._genDefaultBoard(data.type);
-          board.x = sp.x; board.y = sp.y;
-          this.engine.addBoard(board);
-          this.currentPlatform = data.type;
         }
+        // 开发板不再支持拖拽放置，统一通过左侧下拉框切换
       } catch(err) { console.error(err); }
     });
 
@@ -1964,69 +2650,258 @@ class AppController {
     });
   }
 
-  /* ============ AI 业务：智能接线 ============ */
-  async _actionAIWire() {
+  /* ============ AI 业务：统一生成入口（按勾选决定） ============ */
+  async _actionAIGenerate() {
     if (!this._checkAIConfigured()) return;
-    const intent = prompt('请输入接线意图（如：LED 闪烁、按键控制蜂鸣器）', 'LED 闪烁');
-    if (intent === null) return;
-    this._appendAIMsg('正在调用 AI 生成接线图...', 'info');
-    const res = await this.aiAdapter.autoWire({
-      boards: this.engine.boards,
-      components: this.engine.components,
-      wires: this.connTool.wires,
-      platform: this.currentPlatform,
-      intent
-    });
-    if (!res.success) {
-      this._appendAIMsg('AI 接线失败：' + res.error, 'err');
-      return globalUtils.error('AI 接线失败：' + res.error);
+    const wantWire = document.getElementById('opt-wire').checked;
+    const wantCode = document.getElementById('opt-code').checked;
+    if (!wantWire && !wantCode) {
+      return globalUtils.warning('请至少勾选「接线图」或「代码」中的一项');
     }
-    const data = res.data || {};
-    // 调用底层 ConnectionTool 渲染 AI 连线（不写死判断逻辑，只渲染 AI 返回结果）
-    if (Array.isArray(data.wires) && data.wires.length) {
-      this.connTool.addAIWires(data.wires);
-      this._appendAIMsg(`AI 生成 ${data.wires.length} 条连线`, 'ok');
-    } else {
-      this._appendAIMsg('AI 未返回连线', 'warn');
-    }
-    if (data.code) {
-      this._showCode(data.code, data.language || 'arduino');
-    }
-    if (data.explanation) {
-      this._appendAIMsg('AI 说明：' + data.explanation, 'ok');
-    }
-    globalUtils.success(`AI 接线完成，耗时 ${res.latencyMs}ms`);
-  }
-
-  /* ============ AI 业务：代码生成 ============ */
-  async _actionAICode() {
-    if (!this._checkAIConfigured()) return;
     const requirement = document.getElementById('requirement-input')?.value.trim() || '';
     if (!requirement) {
       return globalUtils.warning('请在左侧填写功能需求描述');
     }
-    this._appendAIMsg('正在调用 AI 生成代码...', 'info');
-    const res = await this.aiAdapter.generateCode({
+    // 接线必须有开发板（下拉框已自动放置板子，这里只是兜底校验）
+    if (wantWire && !this.engine.boards.length) {
+      return globalUtils.warning('请先在左侧选择开发板型号再生成接线');
+    }
+    // 接线时：根据需求自动添加画布上缺失的元件（关键词匹配元件库）
+    if (wantWire) {
+      const added = this._autoAddComponentsFromRequirement(requirement);
+      if (added > 0) {
+        this._appendAIMsg(`自动添加 ${added} 个元件：${this.engine.components.slice(-added).map(c=>c.name).join('、')}`, 'ok');
+      }
+      if (!this.engine.components.length) {
+        return globalUtils.warning('未能从需求中识别所需元件，请手动添加元件到画布');
+      }
+    }
+
+    this._setAIBusy(true);
+    const btn = document.getElementById('btn-gen-ai');
+    const prevBtnText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ 生成中...';
+
+    // 代码区 loading（仅当代码勾选）
+    const codeEl = document.getElementById('code-output');
+    let prevEmpty = codeEl.className.includes('empty');
+    if (wantCode) {
+      codeEl.className = 'code-box';
+      codeEl.textContent = '⏳ AI 正在生成代码...';
+    }
+
+    const tag = wantWire && wantCode ? '接线+代码' : (wantWire ? '接线' : '代码');
+    this._appendAIMsg(`正在调用 AI 生成${tag}...`, 'info');
+
+    // 构造请求上下文
+    const commonCtx = {
       boards: this.engine.boards,
       components: this.engine.components,
+      wires: this.connTool.wires,
       platform: this.currentPlatform,
-      mcu: this._currentMCUName(),
+      intent: requirement,
       requirement,
+      mcu: this._currentMCUName(),
       pinConfig: this._collectPinConfig()
+    };
+
+    // 并行调用（按勾选决定发起哪些请求）
+    const tasks = [];
+    if (wantWire) tasks.push({ key: 'wire', p: this.aiAdapter.autoWire(commonCtx) });
+    if (wantCode) tasks.push({ key: 'code', p: this.aiAdapter.generateCode(commonCtx) });
+    const results = await Promise.all(tasks.map(t => t.p.then(r => ({ ...t, r })).catch(e => ({ ...t, r: { success: false, error: e.message } }))))
+
+    this._setAIBusy(false);
+    btn.disabled = false;
+    btn.textContent = prevBtnText;
+
+    let okCount = 0, failCount = 0;
+    results.forEach(({ key, r }) => {
+      if (!r.success) {
+        failCount++;
+        const label = key === 'wire' ? '接线' : '代码';
+        this._appendAIMsg(`${label}生成失败：` + r.error, 'err');
+        if (key === 'code' && prevEmpty) {
+          codeEl.className = 'code-box empty';
+          codeEl.textContent = '在左侧填写需求并点击「🤖 生成」';
+        }
+        return;
+      }
+      okCount++;
+      if (key === 'wire') {
+        this._applyAIWireResult(r.data || {});
+      } else {
+        const data = r.data || {};
+        if (data.code) {
+          this._showCode(data.code, 'arduino');
+          this._appendAIMsg('代码已生成', 'ok');
+        } else {
+          this._appendAIMsg('AI 未返回有效代码', 'warn');
+        }
+        if (data.explanation) this._appendAIMsg('说明：' + data.explanation, 'ok');
+      }
     });
-    if (!res.success) {
-      this._appendAIMsg('代码生成失败：' + res.error, 'err');
-      return globalUtils.error('代码生成失败：' + res.error);
+
+    if (failCount === 0) {
+      globalUtils.success(`${tag} 生成完成（耗时 ${results.reduce((s, x) => s + (x.r.latencyMs || 0), 0)}ms）`);
+    } else if (okCount === 0) {
+      globalUtils.error(`${tag} 生成失败`);
+    } else {
+      globalUtils.warning(`部分完成：${okCount} 成功，${failCount} 失败`);
     }
-    const data = res.data || {};
-    if (data.code) {
-      this._showCode(data.code, data.language || 'arduino');
-      this._appendAIMsg('代码已生成', 'ok');
+  }
+
+  /* 根据需求文本自动添加缺失元件（关键词匹配元件库）
+   * 返回新增的元件数量。已存在于画布的同类型元件不重复添加。
+   */
+  _autoAddComponentsFromRequirement(requirement) {
+    const text = (requirement || '').toLowerCase();
+    const existingTypes = new Set(this.engine.components.map(c => c.type));
+    let added = 0;
+    this.componentLib.forEach(def => {
+      // 匹配规则：元件 type 或 name 或 alias 出现在需求中
+      const keywords = [def.type, def.name, ...(def.alias || [])].map(s => (s || '').toLowerCase());
+      const hit = keywords.some(kw => kw && text.includes(kw));
+      if (hit && !existingTypes.has(def.type)) {
+        this._addComponentToCanvas(def.type);
+        existingTypes.add(def.type);
+        added++;
+      }
+    });
+    return added;
+  }
+
+  /* 应用 AI 接线结果到画布（智能匹配 component id 和 pin id） */
+  _applyAIWireResult(data) {
+    if (!Array.isArray(data.wires) || data.wires.length === 0) {
+      this._appendAIMsg('AI 未返回连线', 'warn');
+      if (data.notes) this._appendAIMsg('接线说明：' + data.notes, 'ok');
+      if (data.explanation) this._appendAIMsg('AI 说明：' + data.explanation, 'ok');
+      return;
     }
-    if (data.explanation) {
-      this._appendAIMsg('说明：' + data.explanation, 'ok');
+
+    // 收集画布上所有元件和开发板（用于智能匹配）
+    const allObjs = [...this.engine.boards, ...this.engine.components];
+    const board = this.engine.boards[0];
+    const components = this.engine.components;
+
+    // 建立 AI 返回的 component 标识 → 画布真实 objId 的映射
+    // AI 可能返回: "mcu"（指板子）, 或元件的真实 id, 或元件 type, 或 "comp0" 这种序号
+    const compIdMap = new Map();
+    if (board) {
+      compIdMap.set('mcu', board.id);
+      compIdMap.set('MCU', board.id);
+      compIdMap.set(board.type, board.id);
     }
-    globalUtils.success(`代码生成完成，耗时 ${res.latencyMs}ms`);
+    components.forEach((c, idx) => {
+      compIdMap.set(c.id, c.id);            // 真实 id（最佳情况）
+      compIdMap.set(c.type, c.id);          // 元件类型
+      compIdMap.set(c.name, c.id);          // 元件名称
+      compIdMap.set('comp' + idx, c.id);    // code_gen 风格序号 comp0/comp1
+    });
+
+    // 智能匹配 pin：AI 可能返回 pin id 或 pin name，都不区分大小写匹配
+    const matchPin = (obj, aiPin) => {
+      if (!obj || !aiPin) return null;
+      const aiPinStr = String(aiPin).trim();
+      // 1. 精确匹配 pin id
+      let pin = obj.pins.find(p => p.id === aiPinStr);
+      if (pin) return pin.id;
+      // 2. 精确匹配 pin name
+      pin = obj.pins.find(p => p.name === aiPinStr);
+      if (pin) return pin.id;
+      // 3. 不区分大小写匹配 id
+      const lower = aiPinStr.toLowerCase();
+      pin = obj.pins.find(p => p.id.toLowerCase() === lower);
+      if (pin) return pin.id;
+      // 4. 不区分大小写匹配 name
+      pin = obj.pins.find(p => (p.name || '').toLowerCase() === lower);
+      if (pin) return pin.id;
+      // 5. 去除空格/连字符后匹配（如 "GPIO 14" vs "GPIO14"）
+      const normalize = s => String(s || '').toLowerCase().replace(/[\s\-_]/g, '');
+      const aiNorm = normalize(aiPinStr);
+      pin = obj.pins.find(p => normalize(p.id) === aiNorm || normalize(p.name) === aiNorm);
+      if (pin) return pin.id;
+      return null;
+    };
+
+    // 转换 AI 返回的 wires 为画布可用的 wireSpecs
+    const wireSpecs = [];
+    const failedWires = [];
+    data.wires.forEach((w, idx) => {
+      // 兼容两种格式
+      let aiFrom, aiTo;
+      if (w.from && w.from.component) {
+        // code_gen 风格：{from:{component, pin}, to:{component, pin}}
+        aiFrom = { comp: w.from.component, pin: w.from.pin };
+        aiTo   = { comp: w.to.component,   pin: w.to.pin };
+      } else if (typeof w.from === 'string') {
+        // 标准格式：{from:"objId.pinId", to:"objId.pinId"}
+        const [fc, fp] = w.from.split('.');
+        const [tc, tp] = w.to.split('.');
+        aiFrom = { comp: fc, pin: fp };
+        aiTo   = { comp: tc, pin: tp };
+      } else {
+        failedWires.push({ idx, reason: '格式无法识别' });
+        return;
+      }
+
+      // 映射 component id
+      const fromObjId = compIdMap.get(aiFrom.comp) || aiFrom.comp;
+      const toObjId   = compIdMap.get(aiTo.comp)   || aiTo.comp;
+      const fromObj = this.engine.findObj(fromObjId);
+      const toObj   = this.engine.findObj(toObjId);
+
+      if (!fromObj) {
+        failedWires.push({ idx, reason: `找不到元件 "${aiFrom.comp}"` });
+        return;
+      }
+      if (!toObj) {
+        failedWires.push({ idx, reason: `找不到元件 "${aiTo.comp}"` });
+        return;
+      }
+
+      // 映射 pin id
+      const fromPinId = matchPin(fromObj, aiFrom.pin);
+      const toPinId   = matchPin(toObj,   aiTo.pin);
+      if (!fromPinId) {
+        failedWires.push({ idx, reason: `在 ${fromObj.name} 上找不到引脚 "${aiFrom.pin}"` });
+        return;
+      }
+      if (!toPinId) {
+        failedWires.push({ idx, reason: `在 ${toObj.name} 上找不到引脚 "${aiTo.pin}"` });
+        return;
+      }
+
+      wireSpecs.push({
+        from: fromObjId + '.' + fromPinId,
+        to: toObjId + '.' + toPinId,
+        type: 'ai',
+        valid: w.valid !== false
+      });
+    });
+
+    if (wireSpecs.length) {
+      this.connTool.addAIWires(wireSpecs);
+      this._appendAIMsg(`AI 生成 ${wireSpecs.length} 条连线`, 'ok');
+    } else {
+      this._appendAIMsg('AI 返回的连线无法匹配到画布元件', 'warn');
+    }
+    if (failedWires.length) {
+      this._appendAIMsg(`${failedWires.length} 条连线匹配失败：` + failedWires.map(f => `[${f.idx+1}] ${f.reason}`).join('；'), 'warn');
+    }
+    if (data.notes) this._appendAIMsg('接线说明：' + data.notes, 'ok');
+    if (data.explanation) this._appendAIMsg('AI 说明：' + data.explanation, 'ok');
+  }
+
+  /* AI 忙状态：锁定 Key/Model 选择器 */
+  _setAIBusy(busy) {
+    this._aiBusy = busy;
+    const keySel = document.getElementById('header-key-select');
+    const modelSel = document.getElementById('header-model-select');
+    if (keySel) keySel.disabled = busy;
+    if (modelSel) modelSel.disabled = busy;
   }
 
   /* ============ AI 业务：逆向错误检测 ============ */
@@ -2080,10 +2955,16 @@ class AppController {
     // 根据 AI 返回的 action 派发到对应业务
     switch (data.action) {
       case 'wire':
-        await this._actionAIWire();
+        // NL 解析后单独触发接线
+        document.getElementById('opt-wire').checked = true;
+        document.getElementById('opt-code').checked = false;
+        await this._actionAIGenerate();
         break;
       case 'code':
-        await this._actionAICode();
+        // NL 解析后单独触发代码
+        document.getElementById('opt-wire').checked = false;
+        document.getElementById('opt-code').checked = true;
+        await this._actionAIGenerate();
         break;
       case 'error':
         await this._actionAIError();
