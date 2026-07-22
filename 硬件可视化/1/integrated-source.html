@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>硬件可视化实训平台 · 一体化个人版</title>
+<style>
+/* ============================================================
+ * 一体化个人版 - 全新 UI（参考 code_gen.html 深色渐变风格）
+ * 保留原画布深色主题 + 引脚连线视觉
+ * ============================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-grad-1: #1a1a2e;
+  --bg-grad-2: #16213e;
+  --panel-bg: #ffffff;
+  --panel-bg-dark: #1e1e2e;
+  --text-main: #333;
+  --text-dim: #888;
+  --text-dim-dark: #cdd6f4;
+  --border: #e5e7eb;
+  --primary-1: #667eea;
+  --primary-2: #764ba2;
+  --primary: #4f46e5;
+  --primary-light: #eef0ff;
+  --accent: #87ceeb;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --wire-color-power: #22c55e;
+  --wire-color-ground: #6b7280;
+  --wire-color-digital: #3b82f6;
+  --wire-color-analog: #a855f7;
+  --wire-color-i2c: #f97316;
+  --wire-normal: #3b82f6;
+  --wire-violation: #ef4444;
+  --wire-ai: #87ceeb;
+  --pin-locked: #6b7280;
+  --comp-bg: #f8fafc;
+  --comp-border: #cbd5e1;
+  --comp-text: #1e293b;
+  --board-bg: #eef2ff;
+  --board-border: #667eea;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
+  min-height: 100vh;
+  color: var(--text-main);
+  overflow: hidden;
+}
+
+/* ============ 顶部 Header ============ */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(135, 206, 235, 0.2);
+  color: #fff;
+  height: 56px;
+}
+.app-title { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.app-title .sub { font-size: 11px; color: var(--accent); font-weight: 400; margin-left: 6px; }
+
+/* 模式切换器 */
+.mode-switcher {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.mode-switcher button {
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: #aab;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.mode-switcher button:hover { color: #fff; }
+.mode-switcher button.active {
+  background: linear-gradient(135deg, var(--primary-1), var(--primary-2));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+}
+
+.header-spacer { flex: 1; }
+
+/* 顶部工具按钮组 */
+.tool-group { display: inline-flex; gap: 4px; align-items: center; }
+.tool-btn {
+  width: 32px; height: 32px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.05);
+  color: #cdd6f4;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.tool-btn:hover { border-color: var(--accent); color: #fff; background: rgba(135,206,235,0.1); }
+.tool-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(135,206,235,0.15); }
+.tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-grad {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--primary-1), var(--primary-2));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-grad:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+.btn-grad:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-ghost {
+  padding: 6px 12px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+  color: #cdd6f4;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.15s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: #fff; }
+
+/* AI 状态标签 */
+.ai-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; font-size: 11px;
+  border-radius: 14px; border: 1px solid rgba(135,206,235,0.3);
+  background: rgba(0,0,0,0.3); color: #cbd5e0;
+  cursor: default; transition: all 0.2s;
+}
+.ai-status .dot { width:7px;height:7px;border-radius:50%;background:#cbd5e0; }
+.ai-status.local .dot { background:#cbd5e0; }
+.ai-status.external { color: var(--accent); border-color: rgba(135,206,235,0.6); }
+.ai-status.external .dot { background: var(--accent); box-shadow:0 0 6px var(--accent); animation: pulse 1.8s infinite; }
+.ai-status.unconfigured { color: var(--warning); border-color: rgba(245,158,11,0.5); }
+.ai-status.unconfigured .dot { background: var(--warning); }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+/* ============ 主工作区 ============ */
+.app-main {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  height: calc(100vh - 56px);
+}
+
+/* 左侧面板 */
+.panel-left {
+  width: 340px;
+  flex-shrink: 0;
+  background: var(--panel-bg);
+  border-radius: 12px;
+  padding: 14px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.panel-left h2 {
+  font-size: 14px; color: var(--text-main);
+  padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group label { font-size: 12px; color: #555; font-weight: 500; }
+.form-group select, .form-group input, .form-group textarea {
+  width: 100%; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 6px;
+  font-size: 12px; font-family: inherit; background: #fff;
+  transition: border-color 0.2s;
+}
+.form-group select:focus, .form-group input:focus, .form-group textarea:focus {
+  outline: none; border-color: var(--primary-1);
+  box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+}
+.form-group textarea { resize: vertical; min-height: 54px; }
+
+/* 元件库网格（code_gen 风格） */
+.component-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+}
+.component-item {
+  display: flex; align-items: center; gap: 4px;
+  padding: 6px 8px; border: 1px solid var(--border);
+  border-radius: 5px; cursor: grab; font-size: 12px; color: #555;
+  transition: all 0.15s; user-select: none;
+}
+.component-item:hover { border-color: var(--primary-1); background: var(--primary-light); }
+.component-item .ci-icon { font-size: 14px; }
+.component-item .ci-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 开发板列表 */
+.board-list { display: flex; flex-direction: column; gap: 4px; }
+.board-item {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  cursor: grab; font-size: 12px; color: #333; transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.board-item:hover { border-color: var(--primary-1); background: var(--primary-light); }
+
+/* ============ 画布区 ============ */
+.canvas-area {
+  flex: 1; position: relative;
+  background: linear-gradient(135deg, #1e2a4a 0%, #2a3a5e 100%);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(135,206,235,0.25);
+  box-shadow: inset 0 0 40px rgba(102,126,234,0.08);
+}
+#main-canvas { width: 100%; height: 100%; display: block; }
+
+.canvas-status {
+  position: absolute; bottom: 8px; left: 12px;
+  display: flex; gap: 12px; font-size: 11px; color: rgba(255,255,255,0.65);
+  pointer-events: none;
+}
+.canvas-hint {
+  position: absolute; top: 8px; right: 12px;
+  font-size: 11px; color: rgba(255,255,255,0.5);
+  background: rgba(30,42,74,0.6); padding: 4px 10px; border-radius: 10px;
+  border: 1px solid rgba(135,206,235,0.2);
+}
+.wire-legend {
+  position: absolute; top: 10px; left: 12px;
+  background: rgba(255,255,255,0.95); border-radius: 8px;
+  padding: 8px 12px; font-size: 11px; color: #334155;
+  display: flex; flex-direction: column; gap: 4px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  border: 1px solid rgba(102,126,234,0.2);
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* ============ 右侧面板 ============ */
+.panel-right {
+  width: 380px; flex-shrink: 0;
+  background: var(--panel-bg); border-radius: 12px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.right-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: #f9fafb;
+}
+.right-tabs button {
+  flex: 1; padding: 10px; border: none; background: transparent;
+  font-size: 12px; color: #888; cursor: pointer; font-weight: 500;
+  border-bottom: 2px solid transparent; transition: all 0.15s;
+}
+.right-tabs button:hover { color: #555; }
+.right-tabs button.active { color: var(--primary); border-bottom-color: var(--primary-1); }
+
+.tab-pane { display: none; flex: 1; overflow-y: auto; padding: 12px; }
+.tab-pane.active { display: block; }
+
+/* 代码区（code_gen 风格深色） */
+.code-box {
+  background: var(--panel-bg-dark); border-radius: 8px; padding: 14px;
+  font-family: "Fira Code","Consolas","Monaco",monospace; font-size: 12px;
+  line-height: 1.6; color: var(--text-dim-dark); white-space: pre-wrap;
+  word-break: break-word; min-height: 120px;
+}
+.code-box.empty { color: #555; background: #f9fafb; border: 2px dashed var(--border); display:flex;align-items:center;justify-content:center; }
+
+/* AI 输出区 */
+.ai-output {
+  background: #f9fafb; border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px; font-size: 12px; color: #555; min-height: 80px;
+  max-height: 200px; overflow-y: auto;
+}
+.ai-output .ai-msg { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.ai-output .ai-msg:last-child { border-bottom: none; }
+.ai-output .ai-msg.err { color: var(--danger); }
+.ai-output .ai-msg.ok { color: var(--success); }
+.ai-output .ai-msg.warn { color: var(--warning); }
+
+/* 题库 / 批改列表（讲师模式） */
+.list-item {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  margin-bottom: 6px; font-size: 12px; cursor: pointer; transition: all 0.15s;
+}
+.list-item:hover { border-color: var(--primary-1); background: var(--primary-light); }
+.list-item .li-title { font-weight: 600; color: #333; }
+.list-item .li-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+/* ============ 底部 NL 指令栏 ============ */
+.nl-bar {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);
+  border: 1px solid rgba(135,206,235,0.3); border-radius: 24px;
+  padding: 6px 8px 6px 16px; z-index: 100;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+.nl-bar input {
+  border: none; background: transparent; color: #fff;
+  font-size: 13px; width: 360px; outline: none;
+}
+.nl-bar input::placeholder { color: rgba(255,255,255,0.4); }
+.nl-bar .nl-btn {
+  padding: 6px 16px; border: none; border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary-1), var(--primary-2));
+  color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+
+/* ============ 弹窗通用 ============ */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  display: none; align-items: center; justify-content: center; z-index: 2000;
+}
+.modal-mask.show { display: flex; }
+.modal-box {
+  background: #fff; border-radius: 12px; width: 520px; max-width: 92vw;
+  max-height: 88vh; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.modal-header h3 { font-size: 15px; color: #333; }
+.modal-close {
+  width: 28px; height: 28px; border: none; background: #f3f4f6;
+  border-radius: 6px; cursor: pointer; font-size: 18px; color: #666;
+}
+.modal-close:hover { background: #e5e7eb; }
+.modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; font-size: 13px; }
+.modal-footer {
+  padding: 12px 18px; border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 8px;
+}
+
+/* AI 配置弹窗表单 */
+.cfg-form .form-group { margin-bottom: 12px; }
+.cfg-form .hint-box {
+  background: #eff6ff; border: 1px solid #bfdbfe; border-left: 3px solid var(--primary-1);
+  border-radius: 6px; padding: 10px; font-size: 12px; color: #1e40af; line-height: 1.6; margin-bottom: 12px;
+}
+.cfg-form .warn-box {
+  background: #fffbeb; border: 1px solid #fcd34d; border-left: 3px solid var(--warning);
+  border-radius: 6px; padding: 10px; font-size: 12px; color: #92400e; line-height: 1.6; margin-bottom: 12px;
+}
+.cfg-form code { background: rgba(0,0,0,0.08); padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+
+/* ============ 画布元件/引脚视觉（保留原风格） ============ */
+.hw-component rect, .hw-board rect { transition: filter 0.2s; }
+.hw-component.selected rect, .hw-board.selected rect { filter: drop-shadow(0 0 6px var(--accent)); }
+.hw-component.locked, .hw-board.locked { opacity: 0.7; }
+.hw-pin { cursor: crosshair; transition: r 0.15s; }
+.hw-pin:hover { r: 6; stroke-width: 2; stroke: #fff; }
+.hw-pin.pin-type-power, .hw-pin.pin-type-vcc { fill: var(--wire-color-power); }
+.hw-pin.pin-type-ground, .hw-pin.pin-type-gnd { fill: var(--wire-color-ground); }
+.hw-pin.pin-type-digital, .hw-pin.pin-type-signal, .hw-pin.pin-type-dout, .hw-pin.pin-type-din, .hw-pin.pin-type-dinout, .hw-pin.pin-type-pwm { fill: var(--wire-color-digital); }
+.hw-pin.pin-type-analog, .hw-pin.pin-type-ain { fill: var(--wire-color-analog); }
+.hw-pin.pin-type-i2c, .hw-pin.pin-type-sda, .hw-pin.pin-type-scl { fill: var(--wire-color-i2c); }
+.hw-pin.locked { fill: var(--pin-locked) !important; cursor: not-allowed; }
+.hw-wire { fill: none; stroke-width: 2.2; cursor: pointer; filter: drop-shadow(0 0 3px currentColor); }
+.hw-wire.violation { stroke: var(--wire-violation) !important; animation: wireFlash 0.8s infinite; }
+.hw-wire.ai { stroke-width: 2.8; }
+.hw-wire.selected { stroke-width: 4; }
+.hw-comp-body { fill: var(--comp-bg); stroke: var(--comp-border); stroke-width: 1.5; rx: 8; }
+.hw-comp-label { fill: var(--comp-text); font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.hw-board-body { fill: var(--board-bg); stroke: var(--board-border); stroke-width: 2; rx: 12; }
+.hw-board-label { fill: var(--primary-1); font-size: 15px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.hw-board-sub { fill: rgba(102,126,234,0.7); font-size: 11px; text-anchor: middle; pointer-events: none; }
+.hw-pin-label { fill: #fff; font-size: 9px; pointer-events: none; font-family: monospace; }
+@keyframes wireFlash { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ============ 模式驱动显隐 ============ */
+body.mode-learner .teacher-only { display: none !important; }
+body.mode-teacher .learner-only { display: none !important; }
+
+/* ============ 右下角全局 AI 状态 ============ */
+.global-ai-status {
+  position: fixed; right: 14px; bottom: 14px; z-index: 1500;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; font-size: 11px; border-radius: 14px;
+  background: rgba(15,23,42,0.85); border: 1px solid rgba(135,206,235,0.3);
+  color: #cbd5e0; backdrop-filter: blur(6px); cursor: default;
+  transition: all 0.2s;
+}
+.global-ai-status:hover { border-color: var(--accent); }
+.global-ai-status .dot { width:7px;height:7px;border-radius:50%;background:#cbd5e0; }
+.global-ai-status.local .dot { background:#cbd5e0; }
+.global-ai-status.external { color: var(--accent); border-color: rgba(135,206,235,0.6); }
+.global-ai-status.external .dot { background: var(--accent); box-shadow:0 0 6px var(--accent); animation: pulse 1.8s infinite; }
+
+/* Toast */
+.toast-container { position: fixed; top: 70px; right: 16px; z-index: 3000; display:flex;flex-direction:column;gap:8px; }
+.toast {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; border-radius: 8px; font-size: 13px; color: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3); animation: toastIn 0.25s;
+  max-width: 340px; opacity: 0; transform: translateX(20px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.toast.show { opacity: 1; transform: translateX(0); }
+.toast .toast-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: bold; flex-shrink: 0;
+}
+.toast .toast-msg { flex: 1; line-height: 1.4; }
+.toast.toast-success { background: var(--success); }
+.toast.toast-error   { background: var(--danger); }
+.toast.toast-warning { background: var(--warning); color: #1a1a1a; }
+.toast.toast-info    { background: var(--primary-1); }
+.toast.toast-success .toast-icon { background: rgba(255,255,255,0.3); }
+.toast.toast-error   .toast-icon { background: rgba(255,255,255,0.3); }
+.toast.toast-warning .toast-icon { background: rgba(0,0,0,0.2); }
+.toast.toast-info    .toast-icon { background: rgba(255,255,255,0.3); }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(135,206,235,0.3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(135,206,235,0.5); }
+
+/* 响应式 */
+@media (max-width: 1100px) {
+  .panel-left { width: 280px; }
+  .panel-right { width: 320px; }
+}
+</style>
+</head>
+<body class="mode-learner">
+
+<!-- ============ 顶部 Header ============ -->
+<header class="app-header">
+  <div class="app-title">硬件可视化实训平台<span class="sub">一体化个人版</span></div>
+
+  <!-- 模式切换器 -->
+  <div class="mode-switcher" id="mode-switcher">
+    <button data-mode="learner" class="active">🎓 实训学习者</button>
+    <button data-mode="teacher">👨‍🏫 实训讲师</button>
+  </div>
+
+  <div class="header-spacer"></div>
+
+  <!-- 画布工具组 -->
+  <div class="tool-group">
+    <button class="tool-btn" id="btn-undo" title="撤销">↶</button>
+    <button class="tool-btn" id="btn-redo" title="重做">↷</button>
+    <button class="tool-btn" id="btn-delete" title="删除选中" style="color:var(--danger);">🗑</button>
+    <button class="tool-btn active" id="btn-snap" title="网格吸附">⊞</button>
+    <button class="tool-btn" id="btn-fit" title="重置视图">⊡</button>
+    <button class="tool-btn" id="btn-validate" title="电气校验">✓</button>
+  </div>
+
+  <!-- AI 按钮 -->
+  <div class="tool-group">
+    <button class="btn-grad" id="btn-ai-wire" title="AI 智能接线图生成">🤖 AI接线</button>
+    <button class="btn-ghost" id="btn-ai-code" title="AI 生成嵌入式代码">⚡ 生成代码</button>
+    <button class="btn-ghost" id="btn-ai-error" title="AI 逆向错误检测">🔍 纠错</button>
+  </div>
+
+  <!-- AI 配置 + 状态 -->
+  <button class="btn-ghost" id="btn-export" title="导出工程">📥 导出</button>
+  <button class="btn-ghost" id="btn-ai-config" title="AI 服务配置">⚙ AI配置</button>
+  <span class="ai-status unconfigured" id="ai-status-tag" title="点击配置 AI">
+    <span class="dot"></span><span id="ai-status-text">未配置 AI</span>
+  </span>
+</header>
+
+<!-- ============ 主工作区 ============ -->
+<main class="app-main">
+
+  <!-- 左侧：硬件配置面板 -->
+  <aside class="panel-left">
+    <h2>硬件配置 <span style="font-size:11px;color:#888;font-weight:400;">拖拽到画布</span></h2>
+
+    <div class="form-group">
+      <label>开发板型号</label>
+      <select id="mcu-select">
+        <optgroup label="Arduino">
+          <option value="arduino_uno">Arduino Uno R3</option>
+          <option value="arduino_mega">Arduino Mega 2560</option>
+          <option value="arduino_nano">Arduino Nano</option>
+        </optgroup>
+        <optgroup label="ESP 系列">
+          <option value="esp32">ESP32</option>
+          <option value="esp8266">ESP8266 (NodeMCU)</option>
+        </optgroup>
+        <optgroup label="STM32">
+          <option value="stm32f103">STM32F103C8T6 (Blue Pill)</option>
+          <option value="stm32f407">STM32F407VET6</option>
+        </optgroup>
+        <optgroup label="树莓派">
+          <option value="rp2040">Raspberry Pi Pico</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>开发板库</label>
+      <div class="board-list" id="board-library"><div style="color:#aaa;font-size:12px;">加载中...</div></div>
+    </div>
+
+    <div class="form-group">
+      <label>元件库（点击或拖拽到画布）</label>
+      <div class="component-grid" id="component-grid"></div>
+    </div>
+
+    <div class="form-group learner-only">
+      <label>功能需求描述（用于 AI 生成代码）</label>
+      <textarea id="requirement-input" placeholder="例如：按下按钮后 LED 闪烁 3 次，蜂鸣器响一声..."></textarea>
+    </div>
+
+    <div class="form-group teacher-only">
+      <label>当前实训题目</label>
+      <div id="current-question" style="font-size:12px;color:#888;padding:8px;background:#f9fafb;border-radius:6px;">未选择题目</div>
+    </div>
+  </aside>
+
+  <!-- 中间：画布区 -->
+  <section class="canvas-area">
+    <svg id="main-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="wire-legend">
+      <div class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>电源</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#6b7280"></span>地线</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>数字信号</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#a855f7"></span>模拟信号</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#f97316"></span>I2C</div>
+    </div>
+    <div class="canvas-hint">右键/中键平移 · 滚轮缩放 · 点击引脚连线</div>
+    <div class="canvas-status">
+      <span id="status-scale">100%</span>
+      <span id="status-coord">0, 0</span>
+      <span id="status-platform" style="color:var(--accent);">Arduino</span>
+      <span id="status-violation" style="color:var(--wire-violation);display:none;">⚠ 存在违规连线</span>
+    </div>
+  </section>
+
+  <!-- 右侧：多功能面板 -->
+  <aside class="panel-right">
+    <div class="right-tabs" id="right-tabs">
+      <button data-tab="code" class="active">⚡ 代码/AI</button>
+      <button data-tab="knowledge">📚 知识库</button>
+      <button data-tab="teacher" class="teacher-only">📋 题库/批改</button>
+    </div>
+
+    <!-- 代码/AI 面板 -->
+    <div class="tab-pane active" data-pane="code">
+      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <button class="btn-grad" id="btn-gen-code" style="flex:1;">⚡ AI 生成代码</button>
+        <button class="btn-ghost" id="btn-copy-code">复制</button>
+        <button class="btn-ghost" id="btn-clear-code">清空</button>
+      </div>
+      <div class="code-box empty" id="code-output">点击「AI 生成代码」，根据画布元件与需求生成嵌入式代码</div>
+
+      <h2 style="font-size:13px;margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border);color:#333;">AI 消息</h2>
+      <div class="ai-output" id="ai-output">
+        <div class="ai-msg" style="color:#aaa;">暂无 AI 消息</div>
+      </div>
+    </div>
+
+    <!-- 知识库面板 -->
+    <div class="tab-pane" data-pane="knowledge">
+      <div id="knowledge-content" style="font-size:12px;color:#555;line-height:1.7;">
+        <div style="color:#aaa;">选中画布上的元件查看知识库</div>
+      </div>
+    </div>
+
+    <!-- 题库/批改面板（讲师专用） -->
+    <div class="tab-pane" data-pane="teacher">
+      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <button class="btn-grad" id="btn-new-question" style="flex:1;">📝 新建题目</button>
+        <button class="btn-ghost" id="btn-gen-ref">🤖 生成标准答案</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <button class="btn-ghost" id="btn-import-hw" style="flex:1;">📥 导入作业</button>
+        <button class="btn-grad" id="btn-batch-grade" style="flex:1;">🤖 AI 批量批改</button>
+      </div>
+      <h2 style="font-size:13px;margin:10px 0 6px;color:#333;">题库列表</h2>
+      <div id="question-list"><div style="color:#aaa;font-size:12px;">暂无题目</div></div>
+      <h2 style="font-size:13px;margin:14px 0 6px;color:#333;">作业批改队列</h2>
+      <div id="grading-queue"><div style="color:#aaa;font-size:12px;">暂无作业</div></div>
+    </div>
+  </aside>
+</main>
+
+<!-- ============ 底部 NL 指令栏 ============ -->
+<div class="nl-bar">
+  <span style="font-size:14px;">💬</span>
+  <input type="text" id="nl-input" placeholder="自然语言指令，如：用 ESP32 实现 LED 闪烁（AI 解析后执行）" />
+  <button class="nl-btn" id="nl-submit">执行</button>
+</div>
+
+<!-- ============ 右下角全局 AI 状态 ============ -->
+<div class="global-ai-status local" id="global-ai-status" title="当前 AI 状态（点击配置）">
+  <span class="dot"></span><span id="global-ai-text">本地未配置</span>
+</div>
+
+<!-- ============ Toast 容器 ============ -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ============ AI 配置弹窗 ============ -->
+<div class="modal-mask" id="ai-config-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🤖 AI 服务配置</h3>
+      <button class="modal-close" data-close="ai-config-modal">×</button>
+    </div>
+    <div class="modal-body cfg-form">
+      <div class="hint-box">
+        <strong>说明：</strong>所有 AI 能力（意图识别、自动接线、代码生成、错误校验、作业批改）统一通过此适配层调用外部大模型。
+        支持 豆包 / OpenAI GPT / 本地 Ollama 等任意兼容 OpenAI 协议的服务。
+      </div>
+      <div class="form-group">
+        <label>服务提供商</label>
+        <select id="cfg-provider">
+          <option value="openai">OpenAI 兼容（GPT / 豆包 / DeepSeek 等）</option>
+          <option value="anthropic">Anthropic Claude</option>
+          <option value="ollama">本地 Ollama（无需密钥）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>API 服务地址（Endpoint）</label>
+        <input id="cfg-endpoint" placeholder="如 https://api.openai.com/v1/chat/completions" />
+      </div>
+      <div class="form-group">
+        <label>API 密钥（Ollama 可空）</label>
+        <input id="cfg-apikey" type="password" placeholder="sk-..." />
+      </div>
+      <div class="form-group">
+        <label>模型名称</label>
+        <input id="cfg-model" placeholder="如 gpt-4o-mini / doubao-pro-32k / qwen2.5:7b" />
+      </div>
+      <div style="display:flex;gap:12px;">
+        <div class="form-group" style="flex:1;">
+          <label>温度 (0-1)</label>
+          <input id="cfg-temperature" type="number" min="0" max="1" step="0.1" value="0.3" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>最大 Tokens</label>
+          <input id="cfg-maxtokens" type="number" min="100" value="4096" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>超时 (ms)</label>
+          <input id="cfg-timeout" type="number" min="1000" value="30000" />
+        </div>
+      </div>
+      <div class="warn-box">
+        ⚠ 当前版本 AI 适配层仅预留标准化接口，联网请求逻辑需后续开发在
+        <code>AIAdapter._request()</code> 中补全 TODO。配置保存后，未实现联网时调用将返回友好提示。
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-close="ai-config-modal">取消</button>
+      <button class="btn-grad" id="cfg-save">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 底层模块脚本（保留，将由打包脚本内联） ============ -->
+<!-- BEGIN_INJECT_JS -->
+<script src="js/global-utils.js"></script>
+<script src="js/hardware-storage.js"></script>
+<script src="js/hardware-validator.js"></script>
+<script src="js/hardware-library.js"></script>
+<script src="js/permission-tool.js"></script>
+<script src="js/canvas-engine.js"></script>
+<script src="js/connection-tool.js"></script>
+<script src="js/component-tooltip.js"></script>
+<script src="js/calibration-page.js"></script>
+<script src="js/training-io.js"></script>
+<script src="js/question-bank.js"></script>
+<script src="js/constraint-judge.js"></script>
+<script src="js/resource-allocator.js"></script>
+<script src="js/wokwi-exporter.js"></script>
+<script src="js/demo-data.js"></script>
+<!-- END_INJECT_JS -->
+
+<!-- ============ 新增 AI 适配层 + 业务逻辑 ============ -->
+<script>
+/* ============================================================
+ * ★ 新增 AI 适配层（核心模块）★
+ * ============================================================
+ * 设计目标：
+ *   - 移除全部内置本地规则 AI 逻辑
+ *   - 所有 AI 能力统一依赖外部大模型服务
+ *   - 标准化入参/出参 JSON 结构，方便对接任意大模型 API
+ *   - 预留扩展空间，后续开发仅需在 _request() 内补全联网代码
+ *
+ * 三层结构：
+ *   1. AIConfig       - 配置管理（localStorage 持久化）
+ *   2. AIAdapter       - 统一适配器（标准化结构体 + 5 场景方法 + TODO 联网）
+ *   3. AIStatusUI      - 状态标签刷新
+ * ============================================================ */
+
+/* ============================================================
+ * AI_SCHEMAS - 全局标准化请求/响应结构体定义
+ * ============================================================
+ * 硬编码在顶部，全局可复用。每字段附中文注释 + 数据来源。
+ * 后续开发对接任意大模型时，以此结构为准。
+ * ============================================================ */
+const AI_SCHEMAS = {
+
+  /* ============ 场景 1：元件意图推荐 ============ */
+  recommend: {
+    request: {
+      scenario: 'recommend',                    // [固定] 场景标识
+      context: {
+        boards:     '<Board[]>画布上所有开发板（来源：CanvasEngine.boards）',
+        components: '<Component[]>画布上所有元件（来源：CanvasEngine.components）',
+        platform:   '<string>当前平台：arduino|esp32|stm32|rp2040（来源：MCU 选择）'
+      },
+      payload: {
+        intent: '<string>可选，用户拖拽意图描述（来源：拖拽事件 / NL 输入）'
+      }
+    },
+    response: {
+      success:    '<boolean>调用是否成功',
+      data: {
+        suggestions: [
+          {
+            type:   '<string>元件类型，如 led|button|buzzer|servo|ultrasonic',
+            name:   '<string>元件显示名称',
+            reason: '<string>推荐理由（一句话）',
+            pins:   '<Array<Pin>>可选，元件引脚定义'
+          }
+        ]
+      },
+      error:     '<string|null>失败原因',
+      latencyMs: '<number>调用耗时（毫秒）'
+    }
+  },
+
+  /* ============ 场景 2：自动布线（接线图生成） ============ */
+  wire: {
+    request: {
+      scenario: 'wire',                         // [固定] 场景标识
+      context: {
+        boards:     '<Board[]>画布上所有开发板',
+        components: '<Component[]>画布上所有元件',
+        wires:      '<Wire[]>当前已有连线（来源：ConnectionTool.wires）',
+        platform:   '<string>当前平台'
+      },
+      payload: {
+        scenario:  '<Object可选>目标场景 { id, name }',
+        intent:    '<string>接线意图描述（如"LED闪烁"）'
+      }
+    },
+    response: {
+      success:    '<boolean>调用是否成功',
+      data: {
+        wires: [
+          {
+            from: '<string>起始引脚，格式 "{boardId|componentId}.{pinId}"',
+            to:   '<string>目标引脚，格式 "{boardId|componentId}.{pinId}"',
+            type: '<string>连线类型：normal|ai|power|ground',
+            valid: '<boolean>是否合规'
+          }
+        ],
+        code:        '<string>生成的嵌入式代码',
+        explanation: '<string>AI 解释说明（接线思路、代码逻辑）'
+      },
+      error:     '<string|null>失败原因',
+      latencyMs: '<number>调用耗时（毫秒）'
+    }
+  },
+
+  /* ============ 场景 3：代码生成 ============ */
+  code: {
+    request: {
+      scenario: 'code',                         // [固定] 场景标识
+      context: {
+        boards:     '<Board[]>画布上所有开发板',
+        components: '<Component[]>画布上所有元件',
+        platform:   '<string>当前平台'
+      },
+      payload: {
+        mcu:         '<string>单片机型号（来源：MCU 选择）',
+        requirement: '<string>功能需求描述（来源：需求输入框）',
+        pinConfig:   '<Object>引脚配置映射（来源：画布连线 / 用户配置）'
+      }
+    },
+    response: {
+      success:    '<boolean>调用是否成功',
+      data: {
+        code:        '<string>生成的完整嵌入式代码',
+        explanation: '<string>代码说明',
+        language:    '<string>代码语言：c|cpp|arduino|python'
+      },
+      error:     '<string|null>失败原因',
+      latencyMs: '<number>调用耗时（毫秒）'
+    }
+  },
+
+  /* ============ 场景 4：逆向错误检测 ============ */
+  error: {
+    request: {
+      scenario: 'error',                        // [固定] 场景标识
+      context: {
+        boards:     '<Board[]>画布上所有开发板',
+        components: '<Component[]>画布上所有元件',
+        wires:      '<Wire[]>当前所有连线',
+        platform:   '<string>当前平台'
+      },
+      payload: {
+        code: '<string>待检查的代码文本（来源：代码预览区）'
+      }
+    },
+    response: {
+      success:    '<boolean>调用是否成功',
+      data: {
+        errors: [
+          {
+            type:     '<string>错误类型：syntax|wiring|logic|pin|voltage',
+            message:  '<string>错误描述',
+            fix:      '<string>修复建议',
+            severity: '<string>严重程度：error|warning|info',
+            location: '<string>可选，错误位置（行号/引脚名）'
+          }
+        ],
+        summary: '<string>错误汇总说明'
+      },
+      error:     '<string|null>失败原因',
+      latencyMs: '<number>调用耗时（毫秒）'
+    }
+  },
+
+  /* ============ 场景 5：自然语言解析 ============ */
+  nl: {
+    request: {
+      scenario: 'nl',                           // [固定] 场景标识
+      context: {
+        boards:     '<Board[]>画布上所有开发板',
+        components: '<Component[]>画布上所有元件',
+        platform:   '<string>当前平台'
+      },
+      payload: {
+        text: '<string>用户输入的自然语言指令（来源：NL 输入框）'
+      }
+    },
+    response: {
+      success:    '<boolean>调用是否成功',
+      data: {
+        action:     '<string>识别动作：wire|code|error|grade|export|clear|unknown',
+        intent:     '<string|null>解析后的意图描述',
+        components: '<Array<{type,name}>>识别到的元件列表',
+        platform:   '<string|null>识别到的平台',
+        code:       '<string|null>AI 直接生成的代码',
+        message:    '<string>给用户的反馈消息'
+      },
+      error:     '<string|null>失败原因',
+      latencyMs: '<number>调用耗时（毫秒）'
+    }
+  },
+
+  /* ============ 场景 6：作业批改 ============ */
+  grade: {
+    request: {
+      scenario: 'grade',                        // [固定] 场景标识
+      context: {
+        question: '<Object>题目对象（来源：QuestionBank）'
+      },
+      payload: {
+        student: {
+          wires:    '<Wire[]>学生提交的连线',
+          code:     '<string>学生提交的代码',
+          platform: '<string>学生使用的平台'
+        },
+        reference: {
+          wires:    '<Wire[]>参考答案连线',
+          code:     '<string>参考答案代码',
+          platform: '<string>参考答案平台'
+        }
+      }
+    },
+    response: {
+      success:    '<boolean>调用是否成功',
+      data: {
+        score: '<number>总分（0-100）',
+        items: [
+          {
+            category: '<string>评分项：wiring|code|pin|style',
+            score:    '<number>该项得分',
+            maxScore: '<number>该项满分',
+            comment:  '<string>评分说明'
+          }
+        ],
+        overallComment: '<string>总体评语'
+      },
+      error:     '<string|null>失败原因',
+      latencyMs: '<number>调用耗时（毫秒）'
+    }
+  }
+};
+
+/* ============================================================
+ * AI_EXAMPLES - 示例请求/响应 JSON（对接参考）
+ * ============================================================ */
+const AI_EXAMPLES = {
+  wire: {
+    request: {
+      "scenario": "wire",
+      "context": {
+        "boards": [{ "id": "b1", "type": "esp32", "name": "ESP32", "pins": [
+          { "id": "p1", "name": "GPIO2", "type": "signal" }, { "id": "p2", "name": "GND", "type": "ground" } ]}],
+        "components": [{ "id": "c1", "type": "led", "name": "LED", "pins": [
+          { "id": "a", "name": "+", "type": "input" }, { "id": "k", "name": "-", "type": "output" } ]}],
+        "wires": [], "platform": "esp32"
+      },
+      "payload": { "intent": "LED 闪烁" }
+    },
+    response: {
+      "success": true,
+      "data": {
+        "wires": [
+          { "from": "b1.p1", "to": "c1.a", "type": "ai", "valid": true },
+          { "from": "c1.k", "to": "b1.p2", "type": "ai", "valid": true }
+        ],
+        "code": "#define LED 2\nvoid setup(){pinMode(LED,OUTPUT);}\nvoid loop(){digitalWrite(LED,HIGH);delay(500);digitalWrite(LED,LOW);delay(500);}",
+        "explanation": "GPIO2 驱动 LED，串联接地形成回路"
+      },
+      "error": null, "latencyMs": 1200
+    }
+  },
+  code: {
+    request: {
+      "scenario": "code", "context": { "platform": "esp32" },
+      "payload": { "mcu": "ESP32", "requirement": "按键控制 LED 闪烁",
+        "pinConfig": { "led": { "pin": "GPIO2" }, "button": { "pin": "GPIO15" } } }
+    },
+    response: {
+      "success": true,
+      "data": { "code": "#define LED 2\n#define KEY 15\nvoid setup(){pinMode(LED,OUTPUT);pinMode(KEY,INPUT_PULLUP);}\nvoid loop(){if(digitalRead(KEY)==LOW)digitalWrite(LED,HIGH);}",
+        "explanation": "按键下拉触发 LED 点亮", "language": "arduino" },
+      "error": null, "latencyMs": 950
+    }
+  }
+};
+
+/* ============================================================
+ * 第一层：AIConfig - AI 服务配置管理
+ * ============================================================ */
+class AIConfig {
+  constructor() {
+    this.STORAGE_KEY = 'ai_config_v2';   // 配置持久化 key
+    this.config = this._load();
+    this.listeners = [];
+  }
+
+  /** 读取配置（带默认值） */
+  _load() {
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      if (!raw) return this._defaults();
+      return { ...this._defaults(), ...JSON.parse(raw) };
+    } catch (e) { return this._defaults(); }
+  }
+  _defaults() {
+    return { provider: 'openai', endpoint: '', apiKey: '', model: '',
+      temperature: 0.3, maxTokens: 4096, timeoutMs: 30000 };
+  }
+
+  /** 获取配置 */
+  getConfig() { return { ...this.config }; }
+
+  /** 保存配置 */
+  save(newConfig) {
+    this.config = { ...this.config, ...newConfig };
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.config));
+    this._notify();
+  }
+
+  /** 是否已配置完整（endpoint + model，ollama 可无 key） */
+  isConfigured() {
+    const c = this.config;
+    if (!c.endpoint || !c.model) return false;
+    if (c.provider !== 'ollama' && !c.apiKey) return false;
+    return true;
+  }
+
+  /** 监听配置变化 */
+  onChange(fn) { this.listeners.push(fn); }
+  _notify() { this.listeners.forEach(fn => { try { fn(this.config); } catch(e){} }); }
+}
+
+/* ============================================================
+ * 第二层：AIAdapter - 统一 AI 适配器
+ * ============================================================
+ * 【后续开发人员对接指南】
+ *   1. 本类是唯一 AI 调用入口，所有 AI 业务（接线/代码/纠错/NL/批改）都通过此类
+ *   2. 仅需在 _request() 内实现 fetch 联网逻辑（搜索 TODO 标记）
+ *   3. 入参：标准化 Request（结构见 AI_SCHEMAS）
+ *   4. 返回：标准化 Response { success, data, error, latencyMs }
+ *   5. 无需修改画布、硬件、教学业务代码，完全解耦
+ *   6. 大模型返回 JSON 可能包裹在 ```json 代码块中，需正则提取后 JSON.parse
+ * ============================================================ */
+class AIAdapter {
+  constructor(config) { this.config = config; }
+
+  /**
+   * 统一请求入口（TODO：后续实现真实联网调用）
+   * @param {Object} request 标准化请求体（结构见 AI_SCHEMAS）
+   * @returns {Promise<Object>} 标准化响应体
+   */
+  async _request(request) {
+    // ====================================================
+    // TODO[后续开发]：在此实现真实联网请求
+    //
+    // 实现步骤：
+    //   1. 读取配置：const cfg = this.config.getConfig();
+    //   2. 构造 system prompt（根据 request.scenario 切换，见下方 _buildPrompt）
+    //   3. 构造 user prompt：JSON.stringify(request)
+    //   4. 发起 fetch：
+    //      const controller = new AbortController();
+    //      const timeoutId = setTimeout(() => controller.abort(), cfg.timeoutMs);
+    //      const res = await fetch(cfg.endpoint, {
+    //        method: 'POST',
+    //        headers: this._buildHeaders(cfg),
+    //        body: JSON.stringify(this._buildBody(cfg, systemPrompt, userPrompt)),
+    //        signal: controller.signal
+    //      });
+    //      clearTimeout(timeoutId);
+    //   5. 解析返回：const json = await res.json();
+    //   6. 提取 content（兼容 OpenAI/Anthropic/Ollama 格式，见下方 _extractContent）
+    //   7. 提取 JSON（可能包裹在 ```json 中）：JSON.parse(content.match(/\{[\s\S]*\}/)[0])
+    //   8. 返回 { success: true, data, error: null, latencyMs: Date.now()-start }
+    //   9. 异常捕获返回 { success: false, data: null, error: e.message, latencyMs: N }
+    // ====================================================
+
+    // 当前占位实现：未配置时提示，已配置时提示联网逻辑未实现
+    if (!this.config.isConfigured()) {
+      return { success: false, data: null, error: '未配置 AI 服务，请点击「⚙ AI配置」填写服务地址和密钥', latencyMs: 0 };
+    }
+    console.warn('[AIAdapter] 联网逻辑未实现，请在 _request() 中补全 TODO', request);
+    return { success: false, data: null, error: 'AI 联网逻辑未实现（预留接口，待后续开发补全）', latencyMs: 0 };
+
+    // ---- 下方为参考实现（被注释，后续开发可启用） ----
+    /*
+    const cfg = this.config.getConfig();
+    const startTime = Date.now();
+    try {
+      const systemPrompt = this._buildPrompt(request.scenario);
+      const userPrompt = JSON.stringify(request, null, 2);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), cfg.timeoutMs);
+      const res = await fetch(cfg.endpoint, {
+        method: 'POST',
+        headers: this._buildHeaders(cfg),
+        body: JSON.stringify(this._buildBody(cfg, systemPrompt, userPrompt)),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (!res.ok) {
+        return { success: false, data: null, error: `HTTP ${res.status}: ${await res.text()}`, latencyMs: Date.now()-startTime };
+      }
+      const json = await res.json();
+      const content = this._extractContent(cfg.provider, json);
+      const match = content.match(/\{[\s\S]*\}/);
+      const data = match ? JSON.parse(match[0]) : { raw: content };
+      return { success: true, data, error: null, latencyMs: Date.now()-startTime };
+    } catch (e) {
+      return { success: false, data: null, error: e.message, latencyMs: Date.now()-startTime };
+    }
+    */
+  }
+
+  /* ---- 辅助方法（参考实现，后续开发可用） ---- */
+  _buildHeaders(cfg) {
+    if (cfg.provider === 'anthropic') {
+      return { 'Content-Type':'application/json', 'x-api-key':cfg.apiKey,
+        'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' };
+    }
+    if (cfg.provider === 'ollama') {
+      return { 'Content-Type':'application/json' };
+    }
+    return { 'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.apiKey };
+  }
+  _buildBody(cfg, sys, user) {
+    if (cfg.provider === 'anthropic') {
+      return { model: cfg.model, max_tokens: cfg.maxTokens,
+        messages: [{ role:'user', content: sys+'\n\n'+user }] };
+    }
+    if (cfg.provider === 'ollama') {
+      return { model: cfg.model, stream: false,
+        messages: [{ role:'system', content: sys }, { role:'user', content: user }],
+        options: { temperature: cfg.temperature, num_predict: cfg.maxTokens } };
+    }
+    return { model: cfg.model, temperature: cfg.temperature, max_tokens: cfg.maxTokens,
+      messages: [{ role:'system', content: sys }, { role:'user', content: user }] };
+  }
+  _extractContent(provider, json) {
+    if (provider === 'anthropic') return json.content?.map(c=>c.text).join('') || '';
+    if (provider === 'ollama') return json.message?.content || '';
+    return json.choices?.[0]?.message?.content || '';
+  }
+  _buildPrompt(scenario) {
+    const prompts = {
+      recommend: '你是硬件电路设计专家。根据画布元件推荐下一步元件。返回JSON：{"suggestions":[{"type":"","name":"","reason":""}]}',
+      wire:      '你是硬件接线专家。根据元件生成连线和代码。返回JSON：{"wires":[{"from":"","to":"","type":"ai","valid":true}],"code":"","explanation":""}',
+      code:      '你是嵌入式编程专家。根据MCU、元件、需求生成完整代码。返回JSON：{"code":"","explanation":"","language":"arduino"}',
+      error:     '你是代码审查专家。检查嵌入式代码和接线错误。返回JSON：{"errors":[{"type":"","message":"","fix":"","severity":"error"}],"summary":""}',
+      nl:        '你是硬件工程指令解析器。解析自然语言指令。返回JSON：{"action":"wire","intent":"","components":[],"platform":"","code":"","message":""}',
+      grade:     '你是严格的硬件作业评分专家。对比学生答案和参考答案。返回JSON：{"score":0,"items":[{"category":"","score":0,"maxScore":0,"comment":""}],"overallComment":""}'
+    };
+    return prompts[scenario] || '你是硬件工程助手';
+  }
+
+  /* ============ 6 个场景方法（标准化入参，见 AI_SCHEMAS） ============ */
+  /* 【后续开发注意】
+   *   - 每个场景方法仅负责「拼装标准化请求体 + 调用 _request + 返回标准化响应」
+   *   - 严禁在此处写入任何硬件推理 / 自动布线 / 代码生成 / 批改 的本地判断逻辑
+   *   - 所有智能能力一律由外部 AI 服务经 _request() 返回
+   *   - ctx 由业务层注入（画布状态、用户输入等），结构见 AI_SCHEMAS[scenario].context
+   */
+
+  /** 场景 1：元件意图推荐 —— 根据画布当前状态推荐下一步应添加的元件 */
+  async recommendComponents(ctx) {
+    const request = {
+      scenario: 'recommend',
+      context: {
+        boards:     (ctx.boards || []).map(b => this._minifyBoard(b)),
+        components: (ctx.components || []).map(c => this._minifyComponent(c)),
+        platform:   ctx.platform || 'arduino'
+      },
+      payload: { intent: ctx.intent || '' }
+    };
+    return this._request(request);
+  }
+
+  /** 场景 2：自动布线 / 接线图生成 —— 根据画布元件 + 意图生成连线和示例代码 */
+  async autoWire(ctx) {
+    const request = {
+      scenario: 'wire',
+      context: {
+        boards:     (ctx.boards || []).map(b => this._minifyBoard(b)),
+        components: (ctx.components || []).map(c => this._minifyComponent(c)),
+        wires:      (ctx.wires || []).map(w => ({ from: w.from, to: w.to, type: w.type, valid: w.valid })),
+        platform:   ctx.platform || 'arduino'
+      },
+      payload: { scenario: ctx.scenario || null, intent: ctx.intent || '' }
+    };
+    return this._request(request);
+  }
+
+  /** 场景 3：代码生成 —— 根据画布元件 / MCU / 需求生成嵌入式代码 */
+  async generateCode(ctx) {
+    const request = {
+      scenario: 'code',
+      context: {
+        boards:     (ctx.boards || []).map(b => this._minifyBoard(b)),
+        components: (ctx.components || []).map(c => this._minifyComponent(c)),
+        platform:   ctx.platform || 'arduino'
+      },
+      payload: {
+        mcu:         ctx.mcu || '',
+        requirement: ctx.requirement || '',
+        pinConfig:   ctx.pinConfig || {}
+      }
+    };
+    return this._request(request);
+  }
+
+  /** 场景 4：逆向错误检测 —— 检查代码与接线的错误（语法/电气/逻辑） */
+  async errorCheck(ctx) {
+    const request = {
+      scenario: 'error',
+      context: {
+        boards:     (ctx.boards || []).map(b => this._minifyBoard(b)),
+        components: (ctx.components || []).map(c => this._minifyComponent(c)),
+        wires:      (ctx.wires || []).map(w => ({ from: w.from, to: w.to, type: w.type, valid: w.valid })),
+        platform:   ctx.platform || 'arduino'
+      },
+      payload: { code: ctx.code || '' }
+    };
+    return this._request(request);
+  }
+
+  /** 场景 5：自然语言解析 —— 解析用户输入的 NL 指令为结构化动作 */
+  async parseNL(ctx) {
+    const request = {
+      scenario: 'nl',
+      context: {
+        boards:     (ctx.boards || []).map(b => this._minifyBoard(b)),
+        components: (ctx.components || []).map(c => this._minifyComponent(c)),
+        platform:   ctx.platform || 'arduino'
+      },
+      payload: { text: ctx.text || '' }
+    };
+    return this._request(request);
+  }
+
+  /** 场景 6：作业批改 —— 对比学生提交与参考答案给出评分 */
+  async gradeHomework(ctx) {
+    const request = {
+      scenario: 'grade',
+      context:  { question: ctx.question || {} },
+      payload:  {
+        student:   { wires: ctx.student?.wires || [], code: ctx.student?.code || '', platform: ctx.student?.platform || '' },
+        reference: { wires: ctx.reference?.wires || [], code: ctx.reference?.code || '', platform: ctx.reference?.platform || '' }
+      }
+    };
+    return this._request(request);
+  }
+
+  /* ============ 内部辅助：精简对象，避免发送过大的 payload ============ */
+  _minifyBoard(b) {
+    return {
+      id: b.id, type: b.type, name: b.name,
+      pins: (b.pins || []).map(p => ({ id: p.id, name: p.name, type: p.type, voltage: p.voltage || '' }))
+    };
+  }
+  _minifyComponent(c) {
+    return {
+      id: c.id, type: c.type, name: c.name,
+      pins: (c.pins || []).map(p => ({ id: p.id, name: p.name, type: p.type }))
+    };
+  }
+}
+
+/* ============================================================
+ * 第三层：AIStatusUI - 全局 AI 状态标签 + 右下角指示器刷新
+ * ============================================================ */
+class AIStatusUI {
+  constructor(config) {
+    this.config = config;
+    this.config.onChange(() => this.refresh());
+    this.refresh();
+  }
+  refresh() {
+    const cfg = this.config.getConfig();
+    const tag = document.getElementById('ai-status-tag');
+    const txt = document.getElementById('ai-status-text');
+    const globalTag = document.getElementById('global-ai-status');
+    const globalTxt = document.getElementById('global-ai-text');
+    const configured = this.config.isConfigured();
+    const label = configured
+      ? `${cfg.provider.toUpperCase()} · ${cfg.model}`
+      : '未配置 AI';
+    if (tag)   { tag.className = 'ai-status ' + (configured ? 'external' : 'unconfigured'); }
+    if (txt)   { txt.textContent = label; }
+    if (globalTag) { globalTag.className = 'global-ai-status ' + (configured ? 'external' : 'local'); }
+    if (globalTxt) { globalTxt.textContent = configured ? label : '本地未配置'; }
+  }
+}
+
+/* ============================================================
+ * 应用主入口：AppController
+ * ============================================================
+ * 负责：
+ *   1. 实例化底层模块（画布引擎、连线工具、硬件库、题库）
+ *   2. 注入 code_gen.html 风格元件库
+ *   3. 模式切换（学习者 / 讲师）实时显隐面板
+ *   4. AI 配置弹窗 + 所有按钮事件绑定
+ *   5. AI 业务调用（接线 / 代码 / 纠错 / NL / 批改）全部走 AIAdapter
+ * ============================================================ */
+class AppController {
+  constructor() {
+    /* ---- 底层模块（保留原架构） ---- */
+    this.storage  = window.hardwareStorage;
+    this.hwLib    = new HardwareLibrary(this.storage);
+    this.engine   = new CanvasEngine(document.getElementById('main-canvas'), { snapEnabled: true });
+    this.connTool = new ConnectionTool(this.engine, this.storage);
+    this.qBank    = new QuestionBank(this.storage);
+
+    /* ---- AI 适配层（新增，唯一智能入口） ---- */
+    this.aiConfig  = new AIConfig();
+    this.aiAdapter = new AIAdapter(this.aiConfig);
+    this.aiStatus  = new AIStatusUI(this.aiConfig);
+
+    /* ---- 状态 ---- */
+    this.currentMode = 'learner';          // learner | teacher
+    this.currentPlatform = 'arduino_uno';  // 当前开发板类型
+    this.currentQuestion = null;           // 讲师当前选中题目
+
+    /* ---- code_gen.html 风格元件库（直接内置，离线可用） ---- */
+    this.componentLib = this._builtinComponentLib();
+
+    this._init();
+  }
+
+  /* ============ 初始化 ============ */
+  _init() {
+    this._renderComponentGrid();
+    this._renderBoardLibrary();
+    this._bindModeSwitcher();
+    this._bindCanvasTools();
+    this._bindAITools();
+    this._bindAIConfigModal();
+    this._bindNLBar();
+    this._bindRightTabs();
+    this._bindTeacherTools();
+    this._bindCanvasInteraction();
+    this._bindKeyboard();
+    this._refreshQuestionList();
+    // 触发首次视口刷新
+    this.engine.render();
+  }
+
+  /* ============ 真实硬件引脚元件库（按实物引脚定义） ============ */
+  _builtinComponentLib() {
+    const comps = [];
+    const PIN_OUT = 4;
+
+    // 引脚生成器：返回函数可适配不同元件尺寸
+    const makePins = (W, H) => ({
+      left:  (id, label, type, idx, total) => ({
+        id, name: label, type, side: 'left',
+        x: -PIN_OUT, y: Math.round(H * (idx + 1) / (total + 1))
+      }),
+      right: (id, label, type, idx, total) => ({
+        id, name: label, type, side: 'right',
+        x: W + PIN_OUT, y: Math.round(H * (idx + 1) / (total + 1))
+      })
+    });
+
+    // LED: Anode(信号左) / Cathode(GND左)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'led', name:'LED', icon:'💡', width:W, height:H, pins:[
+      P.left('anode','Anode','digital',0,2), P.left('cathode','Cathode','ground',1,2)
+    ]}); }
+
+    // 按钮: VCC/Signal/GND (右侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'button', name:'按钮', icon:'🔘', width:W, height:H, pins:[
+      P.right('gnd','GND','ground',0,3), P.right('signal','Signal','digital',1,3), P.right('vcc','VCC','power',2,3)
+    ]}); }
+
+    // 蜂鸣器: VCC/SIG/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'buzzer', name:'蜂鸣器', icon:'🔊', width:W, height:H, pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','SIG','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+
+    // 舵机: Signal/VCC/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'servo', name:'舵机 SG90', icon:'⚙️', width:W, height:H, pins:[
+      P.left('signal','Signal','digital',0,3), P.left('vcc','VCC','power',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+
+    // 超声波: VCC/TRIG/ECHO/GND (左侧, width=100)
+    { const W=100, H=55, P=makePins(W,H);
+    comps.push({ type:'ultrasonic', name:'超声波 HC-SR04', icon:'📡', width:W, height:H, pins:[
+      P.left('vcc','VCC','power',0,4), P.left('trig','TRIG','digital',1,4), P.left('echo','ECHO','digital',2,4), P.left('gnd','GND','ground',3,4)
+    ]}); }
+
+    // LCD1602: VCC/GND/SDA/SCL (右侧, width=120)
+    { const W=120, H=60, P=makePins(W,H);
+    comps.push({ type:'lcd1602', name:'LCD 1602 I2C', icon:'🖥️', width:W, height:H, pins:[
+      P.right('vcc','VCC','power',0,4), P.right('gnd','GND','ground',1,4), P.right('sda','SDA','i2c',2,4), P.right('scl','SCL','i2c',3,4)
+    ]}); }
+
+    // DHT11: VCC/DATA/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'dht11', name:'温湿度 DHT11', icon:'🌡️', width:W, height:H, pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','DATA','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+
+    // 继电器: VCC/IN/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'relay', name:'继电器', icon:'🔀', width:W, height:H, pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','IN','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+
+    // 电位器: VCC/SIG(模拟)/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'potentiometer', name:'电位器', icon:'🎚️', width:W, height:H, pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','SIG','analog',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+
+    // 光敏电阻: VCC/SIG(模拟)/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'photoresistor', name:'光敏电阻', icon:'🌅', width:W, height:H, pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','SIG','analog',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+
+    // RGB LED: R/G/B/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'rgb_led', name:'RGB LED', icon:'🌈', width:W, height:H, pins:[
+      P.left('r','R','digital',0,4), P.left('g','G','digital',1,4), P.left('b','B','digital',2,4), P.left('gnd','GND','ground',3,4)
+    ]}); }
+
+    // 直流电机: IN1/IN2 (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'motor', name:'直流电机', icon:'🔄', width:W, height:H, pins:[
+      P.left('in1','IN1','digital',0,2), P.left('in2','IN2','digital',1,2)
+    ]}); }
+
+    // 红外接收: VCC/OUT/GND (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'ir', name:'红外接收', icon:'📶', width:W, height:H, pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','OUT','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+
+    // OLED: VCC/GND/SCL/SDA (右侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'oled', name:'OLED 0.96"', icon:'📱', width:W, height:H, pins:[
+      P.right('vcc','VCC','power',0,4), P.right('gnd','GND','ground',1,4), P.right('scl','SCL','i2c',2,4), P.right('sda','SDA','i2c',3,4)
+    ]}); }
+
+    // 摇杆: GND/VCC/VRx/VRy/SW (左侧)
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'joystick', name:'摇杆模块', icon:'🎮', width:W, height:H, pins:[
+      P.left('gnd','GND','ground',0,5), P.left('vcc','VCC','power',1,5), P.left('vrx','VRx','analog',2,5), P.left('vry','VRy','analog',3,5), P.left('sw','SW','digital',4,5)
+    ]}); }
+
+    // 步进电机 ULN2003: IN1-IN4/VCC/GND (左侧, width=110)
+    { const W=110, H=55, P=makePins(W,H);
+    comps.push({ type:'stepper', name:'步进电机 ULN2003', icon:'⚙️', width:W, height:H, pins:[
+      P.left('in1','IN1','digital',0,6), P.left('in2','IN2','digital',1,6), P.left('in3','IN3','digital',2,6),
+      P.left('in4','IN4','digital',3,6), P.left('vcc','VCC','power',4,6), P.left('gnd','GND','ground',5,6)
+    ]}); }
+
+    return comps;
+  }
+
+  /* 渲染左侧元件库网格（code_gen.html 风格） */
+  _renderComponentGrid() {
+    const grid = document.getElementById('component-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    this.componentLib.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'component-item';
+      item.draggable = true;
+      item.dataset.type = 'component';
+      item.dataset.compType = c.type;
+      item.innerHTML = `<span class="ci-icon">${this._compIcon(c.type)}</span><span>${c.name}</span>`;
+      item.addEventListener('click', () => this._addComponentToCanvas(c.type));
+      item.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'component', type: c.type }));
+      });
+      grid.appendChild(item);
+    });
+  }
+
+  /* 元件图标（emoji 简易占位，避免依赖外部图标库） */
+  _compIcon(type) {
+    const map = {
+      led:'💡', button:'🔘', buzzer:'🔊', servo:'⚙', ultrasonic:'📡',
+      lcd1602:'🖥', dht11:'🌡', relay:'🔀', potentiometer:'🎚',
+      photoresistor:'🌅', rgb_led:'🌈', motor:'🔄', ir:'📡',
+      oled:'📱', joystick:'🎮', stepper:'⚙'
+    };
+    return map[type] || '🔧';
+  }
+
+  /* 渲染开发板库（内置常用板型） */
+  _renderBoardLibrary() {
+    const wrap = document.getElementById('board-library');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const boards = [
+      { type:'arduino_uno',  name:'Arduino Uno R3' },
+      { type:'arduino_nano', name:'Arduino Nano' },
+      { type:'esp32',        name:'ESP32 DevKit' },
+      { type:'esp8266',      name:'ESP8266 NodeMCU' },
+      { type:'stm32f103',    name:'STM32F103 Blue Pill' },
+      { type:'rp2040',       name:'Raspberry Pi Pico' }
+    ];
+    boards.forEach(b => {
+      const el = document.createElement('div');
+      el.className = 'board-item';
+      el.innerHTML = `<span>🔲</span><span>${b.name}</span>`;
+      el.addEventListener('click', () => this._addBoardToCanvas(b.type));
+      el.draggable = true;
+      el.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'board', type: b.type }));
+      });
+      wrap.appendChild(el);
+    });
+  }
+
+  /* 添加元件到画布 */
+  _addComponentToCanvas(type) {
+    const def = this.componentLib.find(c => c.type === type);
+    if (!def) return;
+    const offset = this.engine.components.length * 30;
+    this.engine.addComponent({
+      type: def.type,
+      name: def.name,
+      icon: def.icon,
+      width: def.width,
+      height: def.height,
+      pins: def.pins.map(p => ({ ...p })),
+      x: 240 + offset,
+      y: 80 + (offset % 120)
+    });
+    globalUtils.success(`已添加 ${def.name}`);
+  }
+
+  /* 添加开发板到画布（生成默认引脚） */
+  _addBoardToCanvas(type) {
+    this.currentPlatform = type;
+    const board = this._genDefaultBoard(type);
+    this.engine.addBoard(board);
+    document.getElementById('status-platform').textContent = board.name;
+    globalUtils.success(`已添加 ${board.name}`);
+  }
+
+  /* 根据类型生成默认开发板（内置引脚定义，离线可用） */
+  _genDefaultBoard(type) {
+    const map = {
+      arduino_uno:  { name:'Arduino Uno R3', sub:'单片机', w:280, h:200, pins:this._arduinoPins() },
+      arduino_nano: { name:'Arduino Nano',    sub:'单片机', w:200, h:140, pins:this._nanoPins() },
+      esp32:        { name:'ESP32 DevKit',    sub:'WiFi MCU', w:280, h:200, pins:this._esp32Pins() },
+      esp8266:      { name:'ESP8266 NodeMCU', sub:'WiFi MCU', w:240, h:170, pins:this._esp8266Pins() },
+      stm32f103:    { name:'STM32F103',       sub:'Blue Pill', w:220, h:140, pins:this._stm32Pins() },
+      rp2040:       { name:'Raspberry Pi Pico', sub:'RP2040', w:240, h:150, pins:this._rp2040Pins() }
+    };
+    const m = map[type] || map.arduino_uno;
+    const OFFSET = 4;
+    return {
+      type, name: m.name, subtitle: m.sub, width: m.w, height: m.h,
+      x: 60, y: 60,
+      info: { model: m.name },
+      peripherals: {},
+      pins: m.pins.map(p => ({
+        ...p,
+        x: p.side === 'left' ? -OFFSET : (p.side === 'right' ? m.w + OFFSET : p.x)
+      }))
+    };
+  }
+
+  /* Arduino Uno R3 引脚排布（参考实物：左侧数字IO+电源，右侧模拟+电源） */
+  _arduinoPins() {
+    const pins = [];
+    const W = 280, H = 200;
+    // 左侧引脚：D0~D13 + 电源，从上到下排列
+    const leftPins = [
+      { id:'d13', name:'D13', type:'digital' },
+      { id:'d12', name:'D12', type:'digital' },
+      { id:'d11', name:'D11', type:'digital' },
+      { id:'d10', name:'D10', type:'digital' },
+      { id:'d9',  name:'D9',  type:'digital' },
+      { id:'d8',  name:'D8',  type:'digital' },
+      { id:'d7',  name:'D7',  type:'digital' },
+      { id:'d6',  name:'D6',  type:'digital' },
+      { id:'d5',  name:'D5',  type:'digital' },
+      { id:'d4',  name:'D4',  type:'digital' },
+      { id:'d3',  name:'D3',  type:'digital' },
+      { id:'d2',  name:'D2',  type:'digital' },
+      { id:'gnd1',name:'GND', type:'ground' },
+      { id:'5v',  name:'5V',  type:'power' },
+    ];
+    leftPins.forEach((p, i) => {
+      pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y: 20 + i * 12 });
+    });
+    // 右侧引脚：A0~A5 + 电源
+    const rightPins = [
+      { id:'a5', name:'A5', type:'analog' },
+      { id:'a4', name:'A4', type:'analog' },
+      { id:'a3', name:'A3', type:'analog' },
+      { id:'a2', name:'A2', type:'analog' },
+      { id:'a1', name:'A1', type:'analog' },
+      { id:'a0', name:'A0', type:'analog' },
+      { id:'33v',name:'3.3V', type:'power' },
+      { id:'gnd2',name:'GND', type:'ground' },
+    ];
+    rightPins.forEach((p, i) => {
+      pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y: 20 + i * 12 });
+    });
+    return pins;
+  }
+
+  _nanoPins() {
+    const pins = [];
+    const W = 200, H = 140;
+    const leftPins = [
+      { id:'d13', name:'D13', type:'digital' },
+      { id:'d12', name:'D12', type:'digital' },
+      { id:'d11', name:'D11', type:'digital' },
+      { id:'d10', name:'D10', type:'digital' },
+      { id:'d9',  name:'D9',  type:'digital' },
+      { id:'d8',  name:'D8',  type:'digital' },
+      { id:'d7',  name:'D7',  type:'digital' },
+      { id:'d6',  name:'D6',  type:'digital' },
+      { id:'gnd', name:'GND', type:'ground' },
+      { id:'5v',  name:'5V',  type:'power' },
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:15+i*11 }));
+    const rightPins = [
+      { id:'a7', name:'A7', type:'analog' },
+      { id:'a6', name:'A6', type:'analog' },
+      { id:'a5', name:'A5', type:'analog' },
+      { id:'a4', name:'A4', type:'analog' },
+      { id:'a3', name:'A3', type:'analog' },
+      { id:'a2', name:'A2', type:'analog' },
+      { id:'a1', name:'A1', type:'analog' },
+      { id:'a0', name:'A0', type:'analog' },
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:15+i*11 }));
+    return pins;
+  }
+
+  _esp32Pins() {
+    const pins = [];
+    const W = 280, H = 200;
+    const leftPins = [
+      { id:'33v',name:'3.3V',type:'power'},
+      { id:'en', name:'EN',  type:'digital'},
+      { id:'gp34',name:'34', type:'analog'},
+      { id:'gp35',name:'35', type:'analog'},
+      { id:'gp36',name:'36', type:'analog'},
+      { id:'gp39',name:'39', type:'analog'},
+      { id:'gp26',name:'26', type:'digital'},
+      { id:'gp25',name:'25', type:'digital'},
+      { id:'gp33',name:'33', type:'digital'},
+      { id:'gp32',name:'32', type:'digital'},
+      { id:'gp27',name:'27', type:'digital'},
+      { id:'gp14',name:'14', type:'digital'},
+      { id:'gnd1',name:'GND',type:'ground'},
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:18+i*12 }));
+    const rightPins = [
+      { id:'vin', name:'VIN',type:'power'},
+      { id:'gnd2',name:'GND',type:'ground'},
+      { id:'gp23',name:'23', type:'digital'},
+      { id:'gp22',name:'22', type:'digital'},
+      { id:'gp1', name:'1',  type:'digital'},
+      { id:'gp3', name:'3',  type:'digital'},
+      { id:'gp21',name:'21', type:'i2c'},
+      { id:'gp19',name:'19', type:'digital'},
+      { id:'gp18',name:'18', type:'digital'},
+      { id:'gp5', name:'5',  type:'digital'},
+      { id:'gp17',name:'17', type:'digital'},
+      { id:'gp16',name:'16', type:'digital'},
+      { id:'gp4', name:'4',  type:'digital'},
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:18+i*12 }));
+    return pins;
+  }
+
+  _esp8266Pins() {
+    const pins = [];
+    const W = 240, H = 170;
+    const leftPins = [
+      { id:'d0', name:'D0', type:'digital'},
+      { id:'d1', name:'D1', type:'i2c'},
+      { id:'d2', name:'D2', type:'i2c'},
+      { id:'d3', name:'D3', type:'digital'},
+      { id:'d4', name:'D4', type:'digital'},
+      { id:'gnd',name:'GND',type:'ground'},
+      { id:'33v',name:'3V3',type:'power'},
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:20+i*15 }));
+    const rightPins = [
+      { id:'d8', name:'D8', type:'digital'},
+      { id:'d7', name:'D7', type:'digital'},
+      { id:'d6', name:'D6', type:'digital'},
+      { id:'d5', name:'D5', type:'digital'},
+      { id:'vin',name:'VIN',type:'power'},
+      { id:'gnd2',name:'GND',type:'ground'},
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:20+i*15 }));
+    return pins;
+  }
+
+  _stm32Pins() {
+    const pins = [];
+    const W = 220, H = 140;
+    const leftPins = [
+      { id:'33v', name:'3.3V',type:'power'},
+      { id:'pb12',name:'B12', type:'digital'},
+      { id:'pb13',name:'B13', type:'digital'},
+      { id:'pb14',name:'B14', type:'digital'},
+      { id:'pb15',name:'B15', type:'digital'},
+      { id:'pa8', name:'A8',  type:'digital'},
+      { id:'pa9', name:'A9',  type:'digital'},
+      { id:'gnd', name:'GND', type:'ground'},
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:15+i*13 }));
+    const rightPins = [
+      { id:'pa0', name:'A0',  type:'analog'},
+      { id:'pa1', name:'A1',  type:'analog'},
+      { id:'pa2', name:'A2',  type:'analog'},
+      { id:'pa3', name:'A3',  type:'analog'},
+      { id:'pa4', name:'A4',  type:'analog'},
+      { id:'pa5', name:'A5',  type:'analog'},
+      { id:'pa6', name:'A6',  type:'digital'},
+      { id:'pa7', name:'A7',  type:'digital'},
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:15+i*13 }));
+    return pins;
+  }
+
+  _rp2040Pins() {
+    const pins = [];
+    const W = 240, H = 150;
+    const leftPins = [
+      { id:'gp0', name:'GP0', type:'digital'},
+      { id:'gp1', name:'GP1', type:'digital'},
+      { id:'gp2', name:'GP2', type:'digital'},
+      { id:'gp3', name:'GP3', type:'digital'},
+      { id:'gp4', name:'GP4', type:'digital'},
+      { id:'gp5', name:'GP5', type:'digital'},
+      { id:'gnd', name:'GND', type:'ground'},
+      { id:'gp6', name:'GP6', type:'digital'},
+      { id:'gp7', name:'GP7', type:'digital'},
+      { id:'gp8', name:'GP8', type:'digital'},
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:15+i*12 }));
+    const rightPins = [
+      { id:'gp9', name:'GP9', type:'digital'},
+      { id:'gp10',name:'GP10',type:'digital'},
+      { id:'gp11',name:'GP11',type:'digital'},
+      { id:'gp12',name:'GP12',type:'digital'},
+      { id:'gp13',name:'GP13',type:'digital'},
+      { id:'gp14',name:'GP14',type:'digital'},
+      { id:'gp15',name:'GP15',type:'digital'},
+      { id:'33v', name:'3V3', type:'power'},
+      { id:'gnd2',name:'GND', type:'ground'},
+      { id:'gp28',name:'GP28',type:'analog'},
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:15+i*12 }));
+    return pins;
+  }
+
+  /* ============ 模式切换器 ============ */
+  _bindModeSwitcher() {
+    const switcher = document.getElementById('mode-switcher');
+    switcher.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        this._setMode(mode);
+      });
+    });
+  }
+  _setMode(mode) {
+    this.currentMode = mode;
+    document.body.className = 'mode-' + mode;
+    document.querySelectorAll('#mode-switcher button').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    // 切换右侧默认 Tab
+    if (mode === 'teacher') {
+      this._switchTab('teacher');
+    } else {
+      this._switchTab('code');
+    }
+    globalUtils.info(`已切换到${mode === 'learner' ? '学习者' : '讲师'}模式`);
+  }
+
+  /* ============ 画布工具按钮 ============ */
+  _bindCanvasTools() {
+    document.getElementById('btn-undo').addEventListener('click', () => this.engine.undo());
+    document.getElementById('btn-redo').addEventListener('click', () => this.engine.redo());
+    document.getElementById('btn-delete').addEventListener('click', () => {
+      if (this.engine.selected) {
+        const name = this.engine.selected.name || '对象';
+        this.engine.deleteObject(this.engine.selected);
+        globalUtils.success(`已删除 ${name}`);
+      } else if (this.connTool.selectedWire) {
+        this.connTool.removeWire(this.connTool.selectedWire.id);
+        globalUtils.success('已删除连线');
+      } else {
+        globalUtils.warning('请先选中要删除的元件或连线');
+      }
+    });
+    document.getElementById('btn-snap').addEventListener('click', (e) => {
+      this.engine.snapEnabled = !this.engine.snapEnabled;
+      e.currentTarget.classList.toggle('active', this.engine.snapEnabled);
+      globalUtils.info(`网格吸附 ${this.engine.snapEnabled ? '开启' : '关闭'}`);
+    });
+    document.getElementById('btn-fit').addEventListener('click', () => {
+      this.engine.resetView();
+      globalUtils.info('已重置视图');
+    });
+    document.getElementById('btn-validate').addEventListener('click', () => this._runValidation());
+    document.getElementById('btn-export').addEventListener('click', () => this._exportProject());
+  }
+
+  /* ============ AI 工具按钮 ============ */
+  _bindAITools() {
+    document.getElementById('btn-ai-wire').addEventListener('click', () => this._actionAIWire());
+    document.getElementById('btn-ai-code').addEventListener('click', () => this._actionAICode());
+    document.getElementById('btn-ai-error').addEventListener('click', () => this._actionAIError());
+    document.getElementById('btn-gen-code').addEventListener('click',  () => this._actionAICode());
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const code = document.getElementById('code-output').innerText;
+      if (!code || code.indexOf('点击') === 0) return globalUtils.warning('暂无代码可复制');
+      navigator.clipboard.writeText(code).then(() => globalUtils.success('代码已复制'));
+    });
+    document.getElementById('btn-clear-code').addEventListener('click', () => {
+      const el = document.getElementById('code-output');
+      el.className = 'code-box empty';
+      el.textContent = '点击「AI 生成代码」，根据画布元件与需求生成嵌入式代码';
+    });
+  }
+
+  /* ============ AI 配置弹窗 ============ */
+  _bindAIConfigModal() {
+    document.getElementById('btn-ai-config').addEventListener('click', () => this._openAIConfig());
+    document.getElementById('global-ai-status').addEventListener('click', () => this._openAIConfig());
+    document.getElementById('ai-status-tag').addEventListener('click', () => this._openAIConfig());
+    document.querySelectorAll('[data-close]').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.getAttribute('data-close');
+        document.getElementById(id).classList.remove('show');
+      });
+    });
+    document.getElementById('cfg-save').addEventListener('click', () => this._saveAIConfig());
+    this._loadAIConfigForm();
+  }
+  _openAIConfig() {
+    this._loadAIConfigForm();
+    document.getElementById('ai-config-modal').classList.add('show');
+  }
+  _loadAIConfigForm() {
+    const c = this.aiConfig.getConfig();
+    document.getElementById('cfg-provider').value    = c.provider;
+    document.getElementById('cfg-endpoint').value    = c.endpoint;
+    document.getElementById('cfg-apikey').value      = c.apiKey;
+    document.getElementById('cfg-model').value       = c.model;
+    document.getElementById('cfg-temperature').value = c.temperature;
+    document.getElementById('cfg-maxtokens').value   = c.maxTokens;
+    document.getElementById('cfg-timeout').value     = c.timeoutMs;
+  }
+  _saveAIConfig() {
+    const cfg = {
+      provider:    document.getElementById('cfg-provider').value.trim(),
+      endpoint:    document.getElementById('cfg-endpoint').value.trim(),
+      apiKey:      document.getElementById('cfg-apikey').value.trim(),
+      model:       document.getElementById('cfg-model').value.trim(),
+      temperature: parseFloat(document.getElementById('cfg-temperature').value),
+      maxTokens:   parseInt(document.getElementById('cfg-maxtokens').value),
+      timeoutMs:   parseInt(document.getElementById('cfg-timeout').value)
+    };
+    // 表单校验（严格遵守硬约束）
+    if (!cfg.endpoint || !cfg.model) {
+      return globalUtils.error('AI 服务地址和模型名称不能为空');
+    }
+    try { new URL(cfg.endpoint); } catch(e) {
+      return globalUtils.error('API 服务地址格式错误，请输入完整 URL');
+    }
+    if (cfg.provider !== 'ollama' && !cfg.apiKey) {
+      return globalUtils.error('该服务商需要 API 密钥（Ollama 可为空）');
+    }
+    if (isNaN(cfg.temperature) || cfg.temperature < 0 || cfg.temperature > 1) {
+      return globalUtils.error('温度范围必须为 0~1');
+    }
+    if (isNaN(cfg.maxTokens) || cfg.maxTokens < 100) {
+      return globalUtils.error('最大 Tokens 必须 ≥ 100');
+    }
+    if (isNaN(cfg.timeoutMs) || cfg.timeoutMs < 1000) {
+      return globalUtils.error('超时时间必须 ≥ 1000ms');
+    }
+    this.aiConfig.save(cfg);
+    globalUtils.success('AI 配置已保存');
+    document.getElementById('ai-config-modal').classList.remove('show');
+  }
+
+  /* ============ 底部 NL 指令栏 ============ */
+  _bindNLBar() {
+    const input = document.getElementById('nl-input');
+    const submit = document.getElementById('nl-submit');
+    const exec = async () => {
+      const text = input.value.trim();
+      if (!text) return globalUtils.warning('请输入指令');
+      submit.disabled = true; submit.textContent = '解析中...';
+      try { await this._actionNL(text); }
+      finally { submit.disabled = false; submit.textContent = '执行'; }
+    };
+    submit.addEventListener('click', exec);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') exec(); });
+  }
+
+  /* ============ 右侧 Tab 切换 ============ */
+  _bindRightTabs() {
+    document.querySelectorAll('#right-tabs button').forEach(btn => {
+      btn.addEventListener('click', () => this._switchTab(btn.dataset.tab));
+    });
+  }
+  _switchTab(tab) {
+    document.querySelectorAll('#right-tabs button').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    document.querySelectorAll('.tab-pane').forEach(p => {
+      p.classList.toggle('active', p.dataset.pane === tab);
+    });
+  }
+
+  /* ============ 讲师工具 ============ */
+  _bindTeacherTools() {
+    document.getElementById('btn-new-question').addEventListener('click', () => this._newQuestion());
+    document.getElementById('btn-gen-ref').addEventListener('click',      () => this._genReferenceAnswer());
+    document.getElementById('btn-import-hw').addEventListener('click',    () => this._importHomework());
+    document.getElementById('btn-batch-grade').addEventListener('click',  () => this._batchGrade());
+  }
+
+  /* ============ 画布交互（拖拽放置 / 选中回调 / 视口刷新） ============ */
+  _bindCanvasInteraction() {
+    const svg = document.getElementById('main-canvas');
+    svg.addEventListener('dragover', (e) => e.preventDefault());
+    svg.addEventListener('drop', (e) => {
+      e.preventDefault();
+      try {
+        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+        const rect = svg.getBoundingClientRect();
+        const pt = this.engine.screenToCanvas(e.clientX - rect.left, e.clientY - rect.top);
+        const sp = this.engine.snap(pt.x, pt.y);
+        if (data.kind === 'component') {
+          const def = this.componentLib.find(c => c.type === data.type);
+          if (!def) return;
+          this.engine.addComponent({
+            type: def.type, name: def.name, icon: def.icon,
+            width: def.width, height: def.height,
+            pins: def.pins.map(p => ({ ...p })), x: sp.x, y: sp.y
+          });
+        } else if (data.kind === 'board') {
+          const board = this._genDefaultBoard(data.type);
+          board.x = sp.x; board.y = sp.y;
+          this.engine.addBoard(board);
+          this.currentPlatform = data.type;
+        }
+      } catch(err) { console.error(err); }
+    });
+
+    // 选中元件 → 知识库
+    this.engine.onSelectCallback = (obj) => this._showKnowledge(obj);
+    // 元件移动 → 连线刷新
+    this.engine.onComponentMoveCallback = () => this.connTool.refreshAllWires();
+    // 元件删除 → 级联删除连线
+    this.engine.onDeleteObjectCallback = (obj) => this.connTool.removeWiresForObject(obj.id);
+    // 视口变化 → 状态栏
+    this.engine.onViewportChangeCallback = (vp) => {
+      document.getElementById('status-scale').textContent = Math.round(vp.scale * 100) + '%';
+    };
+    // 鼠标移动 → 坐标显示
+    svg.addEventListener('mousemove', (e) => {
+      const rect = svg.getBoundingClientRect();
+      const pt = this.engine.screenToCanvas(e.clientX - rect.left, e.clientY - rect.top);
+      document.getElementById('status-coord').textContent = `${Math.round(pt.x)}, ${Math.round(pt.y)}`;
+    });
+    // 选中元件时同步知识库
+    this.engine.onDeselectAllCallback = () => {
+      this.connTool.selectedWire = null;
+    };
+  }
+
+  /* 键盘快捷键 */
+  _bindKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) this.engine.redo(); else this.engine.undo();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (this.engine.selected) {
+          this.engine.deleteObject(this.engine.selected);
+        } else if (this.connTool.selectedWire) {
+          this.connTool.removeWire(this.connTool.selectedWire.id);
+        }
+      }
+    });
+  }
+
+  /* ============ AI 业务：智能接线 ============ */
+  async _actionAIWire() {
+    if (!this._checkAIConfigured()) return;
+    const intent = prompt('请输入接线意图（如：LED 闪烁、按键控制蜂鸣器）', 'LED 闪烁');
+    if (intent === null) return;
+    this._appendAIMsg('正在调用 AI 生成接线图...', 'info');
+    const res = await this.aiAdapter.autoWire({
+      boards: this.engine.boards,
+      components: this.engine.components,
+      wires: this.connTool.wires,
+      platform: this.currentPlatform,
+      intent
+    });
+    if (!res.success) {
+      this._appendAIMsg('AI 接线失败：' + res.error, 'err');
+      return globalUtils.error('AI 接线失败：' + res.error);
+    }
+    const data = res.data || {};
+    // 调用底层 ConnectionTool 渲染 AI 连线（不写死判断逻辑，只渲染 AI 返回结果）
+    if (Array.isArray(data.wires) && data.wires.length) {
+      this.connTool.addAIWires(data.wires);
+      this._appendAIMsg(`AI 生成 ${data.wires.length} 条连线`, 'ok');
+    } else {
+      this._appendAIMsg('AI 未返回连线', 'warn');
+    }
+    if (data.code) {
+      this._showCode(data.code, data.language || 'arduino');
+    }
+    if (data.explanation) {
+      this._appendAIMsg('AI 说明：' + data.explanation, 'ok');
+    }
+    globalUtils.success(`AI 接线完成，耗时 ${res.latencyMs}ms`);
+  }
+
+  /* ============ AI 业务：代码生成 ============ */
+  async _actionAICode() {
+    if (!this._checkAIConfigured()) return;
+    const requirement = document.getElementById('requirement-input')?.value.trim() || '';
+    if (!requirement) {
+      return globalUtils.warning('请在左侧填写功能需求描述');
+    }
+    this._appendAIMsg('正在调用 AI 生成代码...', 'info');
+    const res = await this.aiAdapter.generateCode({
+      boards: this.engine.boards,
+      components: this.engine.components,
+      platform: this.currentPlatform,
+      mcu: this._currentMCUName(),
+      requirement,
+      pinConfig: this._collectPinConfig()
+    });
+    if (!res.success) {
+      this._appendAIMsg('代码生成失败：' + res.error, 'err');
+      return globalUtils.error('代码生成失败：' + res.error);
+    }
+    const data = res.data || {};
+    if (data.code) {
+      this._showCode(data.code, data.language || 'arduino');
+      this._appendAIMsg('代码已生成', 'ok');
+    }
+    if (data.explanation) {
+      this._appendAIMsg('说明：' + data.explanation, 'ok');
+    }
+    globalUtils.success(`代码生成完成，耗时 ${res.latencyMs}ms`);
+  }
+
+  /* ============ AI 业务：逆向错误检测 ============ */
+  async _actionAIError() {
+    if (!this._checkAIConfigured()) return;
+    const codeEl = document.getElementById('code-output');
+    const code = codeEl.className.includes('empty') ? '' : codeEl.innerText;
+    if (!code) return globalUtils.warning('请先生成或输入代码再纠错');
+    this._appendAIMsg('正在调用 AI 进行错误检测...', 'info');
+    const res = await this.aiAdapter.errorCheck({
+      boards: this.engine.boards,
+      components: this.engine.components,
+      wires: this.connTool.wires,
+      platform: this.currentPlatform,
+      code
+    });
+    if (!res.success) {
+      this._appendAIMsg('错误检测失败：' + res.error, 'err');
+      return globalUtils.error('错误检测失败：' + res.error);
+    }
+    const data = res.data || {};
+    const errors = data.errors || [];
+    if (!errors.length) {
+      this._appendAIMsg('AI 未检测到错误', 'ok');
+      return globalUtils.success('未检测到错误');
+    }
+    errors.forEach(err => {
+      const cls = err.severity === 'error' ? 'err' : (err.severity === 'warning' ? 'warn' : 'ok');
+      this._appendAIMsg(`[${err.severity||'error'}] ${err.type||''}：${err.message}${err.fix?' | 修复：'+err.fix:''}${err.location?' | 位置：'+err.location:''}`, cls);
+    });
+    if (data.summary) this._appendAIMsg('汇总：' + data.summary, 'info');
+    globalUtils.warning(`检测到 ${errors.length} 个问题`);
+  }
+
+  /* ============ AI 业务：自然语言指令 ============ */
+  async _actionNL(text) {
+    if (!this._checkAIConfigured()) return;
+    this._appendAIMsg(`NL 指令：${text}`, 'info');
+    const res = await this.aiAdapter.parseNL({
+      boards: this.engine.boards,
+      components: this.engine.components,
+      platform: this.currentPlatform,
+      text
+    });
+    if (!res.success) {
+      this._appendAIMsg('NL 解析失败：' + res.error, 'err');
+      return globalUtils.error('NL 解析失败：' + res.error);
+    }
+    const data = res.data || {};
+    if (data.message) this._appendAIMsg('AI 反馈：' + data.message, 'ok');
+    // 根据 AI 返回的 action 派发到对应业务
+    switch (data.action) {
+      case 'wire':
+        await this._actionAIWire();
+        break;
+      case 'code':
+        await this._actionAICode();
+        break;
+      case 'error':
+        await this._actionAIError();
+        break;
+      case 'grade':
+        if (this.currentMode === 'teacher') await this._batchGrade();
+        else this._appendAIMsg('批改功能仅在讲师模式可用', 'warn');
+        break;
+      case 'clear':
+        this._clearCanvas();
+        break;
+      case 'export':
+        this._exportProject();
+        break;
+      default:
+        this._appendAIMsg('未识别到可执行动作', 'warn');
+    }
+  }
+
+  /* ============ 讲师业务：题目管理 ============ */
+  _newQuestion() {
+    const title = prompt('请输入题目标题', 'LED 闪烁实训');
+    if (!title) return;
+    const q = this.qBank.create({
+      title,
+      description: prompt('题目描述（可空）', '使用 Arduino 实现 LED 闪烁') || '',
+      boardType: this.currentPlatform,
+      allowedComponents: this.engine.components.map(c => c.type),
+      scoringStandard: { wiring: 40, code: 40, constraint: 20 }
+    });
+    this.currentQuestion = q;
+    this._refreshQuestionList();
+    this._showCurrentQuestion();
+    globalUtils.success('题目已创建');
+  }
+
+  async _genReferenceAnswer() {
+    if (!this._checkAIConfigured()) return;
+    if (!this.currentQuestion) return globalUtils.warning('请先选择或创建题目');
+    this._appendAIMsg('正在调用 AI 生成标准答案...', 'info');
+    const res = await this.aiAdapter.autoWire({
+      boards: this.engine.boards,
+      components: this.engine.components,
+      wires: this.connTool.wires,
+      platform: this.currentPlatform,
+      intent: this.currentQuestion.title + ' ' + (this.currentQuestion.description || '')
+    });
+    if (!res.success) {
+      this._appendAIMsg('生成标准答案失败：' + res.error, 'err');
+      return globalUtils.error('生成标准答案失败：' + res.error);
+    }
+    this.currentQuestion.referenceAnswer = {
+      wires: res.data?.wires || [],
+      code:  res.data?.code || '',
+      platform: this.currentPlatform
+    };
+    this.qBank.update(this.currentQuestion.id, { referenceAnswer: this.currentQuestion.referenceAnswer });
+    this._appendAIMsg('标准答案已生成并保存', 'ok');
+    if (res.data?.code) this._showCode(res.data.code, res.data.language || 'arduino');
+    globalUtils.success('标准答案已保存');
+  }
+
+  _importHomework() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const hw = JSON.parse(ev.target.result);
+          this._gradingQueue = this._gradingQueue || [];
+          this._gradingQueue.push(hw);
+          this._refreshGradingQueue();
+          globalUtils.success(`已导入作业：${hw.title || file.name}`);
+        } catch(err) {
+          globalUtils.error('作业文件解析失败');
+        }
+      };
+      reader.readAsText(file);
+    });
+    input.click();
+  }
+
+  async _batchGrade() {
+    if (!this._checkAIConfigured()) return;
+    if (!this.currentQuestion) return globalUtils.warning('请先选择题目');
+    if (!this._gradingQueue || !this._gradingQueue.length) return globalUtils.warning('请先导入学生作业');
+    this._appendAIMsg(`开始批量批改 ${this._gradingQueue.length} 份作业...`, 'info');
+    for (let i = 0; i < this._gradingQueue.length; i++) {
+      const hw = this._gradingQueue[i];
+      const res = await this.aiAdapter.gradeHomework({
+        question: this.currentQuestion,
+        student: { wires: hw.wires || [], code: hw.code || '', platform: hw.platform || '' },
+        reference: this.currentQuestion.referenceAnswer || { wires: [], code: '', platform: '' }
+      });
+      if (res.success) {
+        hw.grade = res.data;
+        this._appendAIMsg(`作业 ${i+1}：${res.data.score} 分 - ${(res.data.overallComment||'').slice(0,60)}`, 'ok');
+      } else {
+        this._appendAIMsg(`作业 ${i+1} 批改失败：${res.error}`, 'err');
+      }
+    }
+    this._refreshGradingQueue();
+    globalUtils.success('批量批改完成');
+  }
+
+  _refreshQuestionList() {
+    const wrap = document.getElementById('question-list');
+    const list = this.qBank.getAll();
+    if (!list.length) {
+      wrap.innerHTML = '<div style="color:#aaa;font-size:12px;">暂无题目</div>';
+      return;
+    }
+    wrap.innerHTML = '';
+    list.forEach(q => {
+      const el = document.createElement('div');
+      el.className = 'list-item';
+      el.innerHTML = `<div class="li-title">${q.title}</div><div class="li-meta">${q.boardType||'未指定'} · ${new Date(q.createdAt).toLocaleDateString()}</div>`;
+      el.addEventListener('click', () => {
+        this.currentQuestion = q;
+        this._showCurrentQuestion();
+        globalUtils.info('已选择题目：' + q.title);
+      });
+      wrap.appendChild(el);
+    });
+  }
+
+  _refreshGradingQueue() {
+    const wrap = document.getElementById('grading-queue');
+    if (!this._gradingQueue || !this._gradingQueue.length) {
+      wrap.innerHTML = '<div style="color:#aaa;font-size:12px;">暂无作业</div>';
+      return;
+    }
+    wrap.innerHTML = '';
+    this._gradingQueue.forEach((hw, i) => {
+      const el = document.createElement('div');
+      el.className = 'list-item';
+      const score = hw.grade?.score;
+      el.innerHTML = `<div class="li-title">${hw.title||'作业'+(i+1)} ${score!==undefined?`· ${score}分`:''}</div><div class="li-meta">${hw.platform||''}</div>`;
+      wrap.appendChild(el);
+    });
+  }
+
+  _showCurrentQuestion() {
+    const el = document.getElementById('current-question');
+    if (!this.currentQuestion) {
+      el.textContent = '未选择题目';
+      return;
+    }
+    el.innerHTML = `<strong>${this.currentQuestion.title}</strong><br><span style="color:#888;">${this.currentQuestion.description||''}</span>`;
+  }
+
+  /* ============ 电气校验（基于 storage 规则，非 AI） ============ */
+  _runValidation() {
+    const wires = this.connTool.wires;
+    if (!wires.length) return globalUtils.info('当前无连线');
+    let violations = 0;
+    wires.forEach(w => {
+      const fromObj = this.engine.findObj(w.from.objId);
+      const toObj = this.engine.findObj(w.to.objId);
+      const p1 = fromObj?.pins.find(p => p.id === w.from.pinId);
+      const p2 = toObj?.pins.find(p => p.id === w.to.pinId);
+      if (!p1 || !p2) return;
+      const r = this.storage.validateConnection(p1, p2);
+      w.valid = r.allowed;
+      if (!r.allowed) violations++;
+    });
+    // 重新渲染所有连线以更新颜色
+    this.connTool.wires.forEach(w => {
+      if (w._dom) {
+        w._dom.classList.toggle('violation', !w.valid);
+        w._dom.setAttribute('stroke', !w.valid ? '#ff4444' : (w.type === 'ai' ? '#87ceeb' : '#ffffff'));
+      }
+    });
+    const vEl = document.getElementById('status-violation');
+    vEl.style.display = violations ? 'inline' : 'none';
+    if (violations) globalUtils.warning(`发现 ${violations} 条违规连线`);
+    else globalUtils.success('全部连线合规');
+  }
+
+  /* ============ 知识库 ============ */
+  _showKnowledge(obj) {
+    const el = document.getElementById('knowledge-content');
+    if (!obj) {
+      el.innerHTML = '<div style="color:#aaa;">选中画布上的元件查看知识库</div>';
+      return;
+    }
+    const def = this.componentLib.find(c => c.type === obj.type);
+    const pins = obj.pins || [];
+    el.innerHTML = `
+      <h3 style="font-size:14px;color:var(--primary);margin-bottom:6px;">${obj.name||obj.type}</h3>
+      <div style="color:#666;margin-bottom:8px;">类型：${obj.type}</div>
+      <div style="margin-bottom:6px;"><strong>引脚定义：</strong></div>
+      ${pins.map(p => `<div style="padding:3px 0;border-bottom:1px dashed #eee;">${p.name} <span style="color:#888;font-size:11px;">[${p.type}${p.voltage?' · '+p.voltage:''}]</span></div>`).join('')}
+      ${def ? `<div style="margin-top:10px;color:#888;font-size:11px;">共 ${pins.length} 个引脚</div>` : ''}
+      <div style="margin-top:10px;padding:8px;background:#eff6ff;border-radius:6px;font-size:11px;color:#1e40af;">
+        💡 详细知识库由外部 AI 提供，可在 NL 输入框提问
+      </div>
+    `;
+  }
+
+  /* ============ 辅助：AI 配置检查 / 代码显示 / AI 消息 ============ */
+  _checkAIConfigured() {
+    if (!this.aiConfig.isConfigured()) {
+      globalUtils.warning('请先配置 AI 服务');
+      this._openAIConfig();
+      return false;
+    }
+    return true;
+  }
+
+  _showCode(code, language) {
+    const el = document.getElementById('code-output');
+    el.className = 'code-box';
+    el.textContent = code;
+  }
+
+  _appendAIMsg(msg, type = 'info') {
+    const wrap = document.getElementById('ai-output');
+    // 清除"暂无 AI 消息"占位
+    if (wrap.querySelector('.ai-msg')?.textContent === '暂无 AI 消息') wrap.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = 'ai-msg ' + (type === 'err' ? 'err' : type === 'ok' ? 'ok' : type === 'warn' ? 'warn' : '');
+    el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    wrap.appendChild(el);
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  _currentMCUName() {
+    const b = this.engine.boards[0];
+    return b ? b.name : this.currentPlatform;
+  }
+
+  /* 收集画布连线作为 pinConfig（传给 AI 生成代码） */
+  _collectPinConfig() {
+    const cfg = {};
+    this.connTool.wires.forEach(w => {
+      const fromObj = this.engine.findObj(w.from.objId);
+      const toObj   = this.engine.findObj(w.to.objId);
+      if (toObj && toObj.type) {
+        cfg[toObj.type] = cfg[toObj.type] || {};
+        cfg[toObj.type].pin = fromObj?.pins.find(p => p.id === w.from.pinId)?.name || w.from.pinId;
+      }
+    });
+    return cfg;
+  }
+
+  _clearCanvas() {
+    // 清空画布（保留开发板）
+    [...this.engine.components].forEach(c => this.engine.deleteObject(c));
+    this.connTool.clearAll();
+    // 清除连线 DOM
+    this.engine.wireLayer.innerHTML = '';
+    globalUtils.info('画布已清空');
+  }
+
+  _exportProject() {
+    const data = {
+      type: 'integrated_project',
+      version: '1.0',
+      timestamp: new Date().toISOString(),
+      data: {
+        platform: this.currentPlatform,
+        boards: this.engine.boards.map(b => ({ ...b, _dom: undefined })),
+        components: this.engine.components.map(c => ({ ...c, _dom: undefined })),
+        // 连线序列化为 AI 标准格式 {from:"objId.pinId", to:"objId.pinId"}
+        wires: this.connTool.wires.map(w => ({
+          from: `${w.from.objId}.${w.from.pinId}`,
+          to:   `${w.to.objId}.${w.to.pinId}`,
+          type: w.type, valid: w.valid
+        })),
+        code: document.getElementById('code-output').innerText
+      }
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `project_${Date.now()}.json`;
+    a.click();
+    globalUtils.success('工程已导出');
+  }
+}
+
+/* ============================================================
+ * 启动
+ * ============================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  window.app = new AppController();
+});
+</script>
+</body>
+</html>

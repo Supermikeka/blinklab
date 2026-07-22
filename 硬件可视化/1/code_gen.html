@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>单片机代码生成</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 4px; }
+        .header p { font-size: 14px; color: #aab; }
+        .header a {
+            color: #7c8aff;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .header a:hover { text-decoration: underline; }
+        .main {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            align-items: flex-start;
+        }
+        .panel {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .panel-left {
+            width: 390px;
+            flex-shrink: 0;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+        .panel-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+        }
+        .panel h2 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            color: #555;
+            font-size: 13px;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+            background: #fff;
+            transition: border-color 0.2s;
+        }
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        .component-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .component-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 7px;
+            border: 1px solid #e5e7eb;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #555;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .component-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .component-item.selected {
+            border-color: #667eea;
+            background: #eef0ff;
+            color: #4f46e5;
+            font-weight: 500;
+        }
+        .component-item input { display: none; }
+        .pin-config {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px;
+            display: none;
+        }
+        .pin-config.show { display: block; }
+        .pin-config .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .pin-component {
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed #eee;
+        }
+        .pin-component:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .pin-comp-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #4f46e5;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .pin-clear-btn {
+            font-size: 11px;
+            color: #999;
+            cursor: pointer;
+            padding: 1px 6px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            background: #fff;
+            transition: all 0.15s;
+        }
+        .pin-clear-btn:hover {
+            color: #ef4444;
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+        .pin-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 3px;
+        }
+        .pin-row:last-child { margin-bottom: 0; }
+        .pin-label {
+            font-size: 11px;
+            color: #888;
+            width: 72px;
+            flex-shrink: 0;
+        }
+        .pin-type-tag {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            flex-shrink: 0;
+            width: 52px;
+            text-align: center;
+        }
+        .pin-type-tag.dout { background: #dbeafe; color: #1e40af; }
+        .pin-type-tag.din { background: #fef3c7; color: #92400e; }
+        .pin-type-tag.dinout { background: #fce7f3; color: #9d174d; }
+        .pin-type-tag.ain { background: #d1fae5; color: #065f46; }
+        .pin-type-tag.i2c { background: #e0e7ff; color: #3730a3; }
+        .pin-type-tag.pwm { background: #ede9fe; color: #5b21b6; }
+        .pin-input {
+            width: 60px;
+            padding: 4px 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: monospace;
+            text-align: center;
+        }
+        .pin-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        .pin-input.conflict {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+        .conflict-hint {
+            font-size: 11px;
+            color: #ef4444;
+            margin-top: 2px;
+            display: none;
+        }
+        .conflict-hint.show { display: block; }
+        textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 60px;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            width: 100%;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-copy {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 5px;
+            margin-left: auto;
+        }
+        .btn-copy:hover { background: #e5e7eb; }
+        .no-config {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: #92400e;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .no-config a {
+            color: #92400e;
+            font-weight: 600;
+        }
+        .status {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            display: none;
+            margin-top: 10px;
+        }
+        .status.loading {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            display: block;
+        }
+        .status.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            display: block;
+        }
+        .code-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .code-header h2 { margin: 0; border: none; padding: 0; }
+        .code-container {
+            flex: 1;
+            background: #1e1e2e;
+            border-radius: 8px;
+            padding: 16px;
+            overflow: auto;
+            min-height: 200px;
+            font-family: "Fira Code", "Consolas", "Monaco", monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #cdd6f4;
+            white-space: pre-wrap;
+            word-break: break-word;
+            display: none;
+        }
+        .code-container.show { display: block; }
+        .loading-animation {
+            flex: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 2px dashed #e5e7eb;
+            min-height: 200px;
+        }
+        .loading-animation.show { display: flex; }
+        .loading-dots {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: dotBounce 1.4s ease-in-out infinite;
+        }
+        .loading-dots span:nth-child(1) { animation-delay: 0s; }
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .loading-text {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #888;
+        }
+        .code-placeholder {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #aaa;
+            font-size: 14px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 2px dashed #e5e7eb;
+            min-height: 200px;
+        }
+        @media (max-width: 800px) {
+            .main { flex-direction: column; }
+            .panel-left { width: 100%; max-height: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>单片机代码生成</h1>
+        <p>选择单片机型号与元件，描述需求，AI 自动生成代码</p>
+        <a href="key_test.html">配置 AI Key →</a>
+    </div>
+
+    <div class="main">
+        <div class="panel panel-left">
+            <h2>硬件配置</h2>
+
+            <div class="form-group">
+                <label for="mcu">单片机型号</label>
+                <select id="mcu">
+                    <optgroup label="Arduino">
+                        <option value="Arduino Uno R3">Arduino Uno R3</option>
+                        <option value="Arduino Mega 2560">Arduino Mega 2560</option>
+                        <option value="Arduino Nano">Arduino Nano</option>
+                    </optgroup>
+                    <optgroup label="ESP 系列">
+                        <option value="ESP32">ESP32</option>
+                        <option value="ESP8266">ESP8266 (NodeMCU)</option>
+                    </optgroup>
+                    <optgroup label="STM32">
+                        <option value="STM32F103C8T6 (Blue Pill)">STM32F103C8T6 (Blue Pill)</option>
+                        <option value="STM32F407VET6">STM32F407VET6</option>
+                    </optgroup>
+                    <optgroup label="树莓派">
+                        <option value="Raspberry Pi Pico">Raspberry Pi Pico</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>外接元件（可多选）</label>
+                <div class="component-grid" id="componentGrid"></div>
+            </div>
+
+            <div class="form-group">
+                <label>引脚配置（留空由 AI 自动分配）</label>
+                <div class="pin-config" id="pinConfig">
+                    <div class="section-title">已选元件引脚</div>
+                    <div id="pinConfigContent"></div>
+                    <div class="conflict-hint" id="conflictHint"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="requirement">功能需求描述</label>
+                <textarea id="requirement" placeholder="例如：按下按钮后 LED 闪烁 3 次，每次间隔 500ms，然后蜂鸣器响一声..."></textarea>
+            </div>
+
+            <div id="noConfigWarning" class="no-config" style="display:none;">
+                请先在 <a href="key_test.html">AI Key 配置页</a> 保存配置后再使用代码生成功能。
+            </div>
+
+            <button class="btn btn-primary" id="genBtn" onclick="generateCode()">生成代码</button>
+            <div class="status" id="status"></div>
+        </div>
+
+        <div class="panel panel-right">
+            <div class="code-header">
+                <h2>生成的代码</h2>
+                <button class="btn btn-copy" id="copyBtn" onclick="copyCode()" style="display:none;">复制代码</button>
+            </div>
+            <div class="code-container" id="codeContainer"></div>
+            <div class="loading-animation" id="loadingAnim">
+                <div class="loading-dots" id="loadingDots"><span></span><span></span><span></span></div>
+                <div class="loading-text">AI 正在生成代码</div>
+            </div>
+            <div class="code-placeholder" id="codePlaceholder">点击左侧「生成代码」按钮，AI 将在右侧输出代码</div>
+        </div>
+    </div>
+
+    <script>
+        // 元件引脚定义
+        const COMPONENT_PINS = {
+            led: {
+                name: 'LED 灯',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dout', pwm: true }]
+            },
+            button: {
+                name: '按钮',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'din' }]
+            },
+            buzzer: {
+                name: '蜂鸣器',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dout', pwm: true }]
+            },
+            servo: {
+                name: '舵机 (SG90)',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dout', pwm: true }]
+            },
+            ultrasonic: {
+                name: '超声波 (HC-SR04)',
+                pins: [
+                    { id: 'trig', label: 'TRIG 触发', type: 'dout' },
+                    { id: 'echo', label: 'ECHO 回声', type: 'din' }
+                ]
+            },
+            lcd1602: {
+                name: 'LCD 1602 (I2C)',
+                pins: [
+                    { id: 'sda', label: 'SDA', type: 'i2c' },
+                    { id: 'scl', label: 'SCL', type: 'i2c' }
+                ]
+            },
+            dht11: {
+                name: '温湿度 DHT11',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'dinout' }]
+            },
+            relay: {
+                name: '继电器',
+                pins: [{ id: 'pin', label: '控制引脚', type: 'dout' }]
+            },
+            potentiometer: {
+                name: '电位器',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'ain' }]
+            },
+            photoresistor: {
+                name: '光敏电阻',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'ain' }]
+            },
+            rgb_led: {
+                name: 'RGB LED',
+                pins: [
+                    { id: 'r', label: 'R 红色', type: 'dout', pwm: true },
+                    { id: 'g', label: 'G 绿色', type: 'dout', pwm: true },
+                    { id: 'b', label: 'B 蓝色', type: 'dout', pwm: true }
+                ]
+            },
+            motor: {
+                name: '直流电机',
+                pins: [
+                    { id: 'in1', label: 'IN1', type: 'dout' },
+                    { id: 'in2', label: 'IN2', type: 'dout' }
+                ]
+            },
+            ir: {
+                name: '红外接收',
+                pins: [{ id: 'pin', label: '信号引脚', type: 'din' }]
+            },
+            oled: {
+                name: 'OLED 0.96" (SSD1306)',
+                pins: [
+                    { id: 'sda', label: 'SDA', type: 'i2c' },
+                    { id: 'scl', label: 'SCL', type: 'i2c' }
+                ]
+            },
+            joystick: {
+                name: '摇杆模块',
+                pins: [
+                    { id: 'vrx', label: 'VRx 水平', type: 'ain' },
+                    { id: 'vry', label: 'VRy 垂直', type: 'ain' },
+                    { id: 'sw', label: 'SW 按键', type: 'din' }
+                ]
+            },
+            stepper: {
+                name: '步进电机 28BYJ-48',
+                pins: [
+                    { id: 'in1', label: 'IN1', type: 'dout' },
+                    { id: 'in2', label: 'IN2', type: 'dout' },
+                    { id: 'in3', label: 'IN3', type: 'dout' },
+                    { id: 'in4', label: 'IN4', type: 'dout' }
+                ]
+            }
+        };
+
+        const TYPE_LABELS = {
+            dout: '数字输出',
+            din: '数字输入',
+            dinout: '数据',
+            ain: '模拟输入',
+            i2c: 'I2C',
+            pwm: 'PWM输出'
+        };
+
+        const placeholderEl = document.getElementById('codePlaceholder');
+        const loadingAnim = document.getElementById('loadingAnim');
+        const codeContainer = document.getElementById('codeContainer');
+        const copyBtn = document.getElementById('copyBtn');
+        const genBtn = document.getElementById('genBtn');
+        const noConfigWarning = document.getElementById('noConfigWarning');
+        const pinConfig = document.getElementById('pinConfig');
+        const pinConfigContent = document.getElementById('pinConfigContent');
+        const conflictHint = document.getElementById('conflictHint');
+        const grid = document.getElementById('componentGrid');
+
+        // 持久化已填写的引脚值，避免切换元件时丢失
+        let savedPinValues = {};
+
+        // 渲染元件选择
+        Object.keys(COMPONENT_PINS).forEach(id => {
+            const c = COMPONENT_PINS[id];
+            const div = document.createElement('div');
+            div.className = 'component-item';
+            div.dataset.id = id;
+            div.innerHTML = '<input type="checkbox"><span>' + c.name + '</span>';
+            div.addEventListener('click', function () {
+                this.classList.toggle('selected');
+                this.querySelector('input').checked = this.classList.contains('selected');
+                refreshPinConfig();
+            });
+            grid.appendChild(div);
+        });
+
+        function refreshPinConfig() {
+            const selected = getSelectedIds();
+
+            pinConfigContent.innerHTML = '';
+            conflictHint.classList.remove('show');
+            conflictHint.textContent = '';
+
+            if (selected.length === 0) {
+                pinConfig.classList.remove('show');
+                return;
+            }
+
+            pinConfig.classList.add('show');
+
+            selected.forEach(compId => {
+                const comp = COMPONENT_PINS[compId];
+                const wrapper = document.createElement('div');
+                wrapper.className = 'pin-component';
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'pin-comp-name';
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = comp.name;
+                const clearBtn = document.createElement('button');
+                clearBtn.className = 'pin-clear-btn';
+                clearBtn.textContent = '清空';
+                clearBtn.title = '清空该元件所有引脚';
+                clearBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    comp.pins.forEach(p => {
+                        delete savedPinValues[compId + '|' + p.id];
+                    });
+                    refreshPinConfig();
+                });
+                nameEl.appendChild(nameSpan);
+                nameEl.appendChild(clearBtn);
+                wrapper.appendChild(nameEl);
+
+                comp.pins.forEach(p => {
+                    const key = compId + '|' + p.id;
+                    const row = document.createElement('div');
+                    row.className = 'pin-row';
+                    const label = document.createElement('span');
+                    label.className = 'pin-label';
+                    label.textContent = p.label;
+                    const tag = document.createElement('span');
+                    tag.className = 'pin-type-tag ' + p.type;
+                    tag.textContent = TYPE_LABELS[p.type];
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'pin-input';
+                    input.placeholder = '自动';
+                    input.dataset.compId = compId;
+                    input.dataset.pinId = p.id;
+                    // 恢复已保存的值
+                    if (savedPinValues[key]) {
+                        input.value = savedPinValues[key];
+                    }
+                    // 同步 savedPinValues
+                    input.addEventListener('input', function () {
+                        const k = this.dataset.compId + '|' + this.dataset.pinId;
+                        if (this.value.trim()) {
+                            savedPinValues[k] = this.value.trim();
+                        } else {
+                            delete savedPinValues[k];
+                        }
+                        checkConflicts();
+                    });
+                    row.appendChild(label);
+                    row.appendChild(tag);
+                    row.appendChild(input);
+                    wrapper.appendChild(row);
+                });
+
+                pinConfigContent.appendChild(wrapper);
+            });
+
+            checkConflicts();
+        }
+
+        function checkConflicts() {
+            const pinMap = {};
+            let hasConflict = false;
+            const inputs = pinConfigContent.querySelectorAll('.pin-input');
+            inputs.forEach(inp => { inp.classList.remove('conflict'); });
+
+            inputs.forEach(inp => {
+                const val = inp.value.trim();
+                if (!val) return;
+                if (!pinMap[val]) {
+                    pinMap[val] = [];
+                }
+                pinMap[val].push(inp);
+            });
+
+            Object.keys(pinMap).forEach(pinNum => {
+                if (pinMap[pinNum].length > 1) {
+                    hasConflict = true;
+                    pinMap[pinNum].forEach(inp => inp.classList.add('conflict'));
+                }
+            });
+
+            if (hasConflict) {
+                conflictHint.textContent = '警告：存在引脚冲突，请修改重复的引脚号';
+                conflictHint.classList.add('show');
+            } else {
+                conflictHint.classList.remove('show');
+            }
+        }
+
+        function getSelectedIds() {
+            const ids = [];
+            grid.querySelectorAll('.component-item.selected').forEach(el => ids.push(el.dataset.id));
+            return ids;
+        }
+
+        function getPinConfig() {
+            const config = {};
+            pinConfigContent.querySelectorAll('.pin-input').forEach(inp => {
+                const val = inp.value.trim();
+                if (!val) return;
+                const compId = inp.dataset.compId;
+                const pinId = inp.dataset.pinId;
+                if (!config[compId]) config[compId] = {};
+                config[compId][pinId] = val;
+            });
+            return config;
+        }
+
+        function getConfig() {
+            const saved = localStorage.getItem('ai_config');
+            if (!saved) return null;
+            try { return JSON.parse(saved); } catch (e) { return null; }
+        }
+
+        const config = getConfig();
+        if (!config || !config.apiKey) {
+            genBtn.disabled = true;
+            noConfigWarning.style.display = 'block';
+        }
+
+        function setStatus(type, msg) {
+            const el = document.getElementById('status');
+            el.className = 'status ' + type;
+            el.textContent = msg;
+        }
+
+        function showLoading() {
+            placeholderEl.style.display = 'none';
+            codeContainer.classList.remove('show');
+            codeContainer.textContent = '';
+            copyBtn.style.display = 'none';
+            loadingAnim.classList.add('show');
+        }
+
+        function hideLoading() {
+            loadingAnim.classList.remove('show');
+        }
+
+        function buildPrompt(mcu, pinConfig, requirement) {
+            const compDescs = [];
+            Object.keys(pinConfig).forEach(compId => {
+                const comp = COMPONENT_PINS[compId];
+                const pins = pinConfig[compId];
+                const pinDescs = comp.pins.map(p => {
+                    const val = pins[p.id] || '自动';
+                    return p.label + '=' + val;
+                }).join('，');
+                compDescs.push(comp.name + '（' + pinDescs + '）');
+            });
+
+            const compList = compDescs.length > 0 ? compDescs.join('\n') : '无额外元件';
+
+            return `你是一个单片机编程专家。请根据以下信息生成完整的代码：
+
+【单片机型号】${mcu}
+【外接元件及引脚】
+${compList}
+【功能需求】${requirement}
+
+要求：
+1. 只输出代码，不要输出解释性文字（代码中的注释除外）
+2. 代码需要包含完整的引脚定义和初始化，引脚与上述配置一致
+3. 如果是 Arduino 平台，使用 setup() + loop() 结构；如果是 ESP32/ESP8266，使用 Arduino 框架
+4. 代码注释使用中文
+5. 代码要可以直接编译运行`;
+        }
+
+        async function generateCode() {
+            const config = getConfig();
+            if (!config || !config.apiKey) {
+                setStatus('error', '请先在 AI Key 配置页保存配置');
+                return;
+            }
+
+            const mcu = document.getElementById('mcu').value;
+            const requirement = document.getElementById('requirement').value.trim();
+            const selectedIds = getSelectedIds();
+            const pinConf = getPinConfig();
+
+            // 确保所有选中元件都在 pinConfig 中
+            selectedIds.forEach(id => {
+                if (!pinConf[id]) pinConf[id] = {};
+            });
+
+            if (!requirement) {
+                setStatus('error', '请填写功能需求描述');
+                return;
+            }
+
+            genBtn.disabled = true;
+            showLoading();
+            setStatus('loading', '');
+            document.getElementById('status').style.display = 'none';
+
+            const prompt = buildPrompt(mcu, pinConf, requirement);
+
+            try {
+                let res;
+                if (config.provider === 'anthropic') {
+                    const url = config.baseUrl.replace(/\/$/, '') + '/messages';
+                    res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-api-key': config.apiKey,
+                            'anthropic-version': '2023-06-01',
+                            'anthropic-dangerous-direct-browser-access': 'true'
+                        },
+                        body: JSON.stringify({
+                            model: config.model,
+                            max_tokens: 4096,
+                            messages: [{ role: 'user', content: prompt }]
+                        })
+                    });
+                } else {
+                    const url = config.baseUrl.replace(/\/$/, '') + '/chat/completions';
+                    res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + config.apiKey
+                        },
+                        body: JSON.stringify({
+                            model: config.model,
+                            messages: [{ role: 'user', content: prompt }],
+                            max_tokens: 4096
+                        })
+                    });
+                }
+
+                const data = await res.json();
+                hideLoading();
+
+                if (!res.ok) {
+                    const msg = data.error?.message || data.error?.type || JSON.stringify(data);
+                    setStatus('error', '请求失败（HTTP ' + res.status + '）：' + msg);
+                    placeholderEl.style.display = 'flex';
+                    return;
+                }
+
+                let code = '';
+                if (config.provider === 'anthropic') {
+                    code = data.content?.map(c => c.text).join('') || '';
+                } else {
+                    code = data.choices?.[0]?.message?.content || '';
+                }
+
+                const codeMatch = code.match(/```[\w]*\n?([\s\S]*?)```/);
+                if (codeMatch) {
+                    code = codeMatch[1].trim();
+                }
+
+                codeContainer.textContent = code;
+                codeContainer.classList.add('show');
+                copyBtn.style.display = 'inline-block';
+            } catch (err) {
+                hideLoading();
+                setStatus('error', '请求异常：' + err.message);
+                placeholderEl.style.display = 'flex';
+            } finally {
+                genBtn.disabled = false;
+            }
+        }
+
+        function copyCode() {
+            const code = codeContainer.textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                copyBtn.textContent = '已复制';
+                setTimeout(() => { copyBtn.textContent = '复制代码'; }, 1500);
+            });
+        }
+    </script>
+</body>
+</html>
