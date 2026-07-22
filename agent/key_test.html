@@ -97,6 +97,14 @@
         .btn-save.saved {
             background: #059669;
         }
+        .btn-clear {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+        .btn-clear:hover {
+            background: #e5e7eb;
+            color: #374151;
+        }
         .btn-primary:hover:not(:disabled) {
             transform: translateY(-1px);
             box-shadow: 0 6px 16px rgba(102,126,234,0.4);
@@ -145,6 +153,173 @@
             overflow-y: auto;
         }
         .result.show { display: block; }
+        .model-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+        .model-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .model-row input {
+            flex: 1;
+            margin: 0;
+        }
+        .model-row .btn-del-model {
+            flex-shrink: 0;
+            width: 36px;
+            height: 40px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fff;
+            color: #ef4444;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .model-row .btn-del-model:hover {
+            background: #ef4444;
+            color: #fff;
+            border-color: #ef4444;
+        }
+        .btn-add-model {
+            width: 100%;
+            padding: 10px;
+            border: 1px dashed #bbb;
+            border-radius: 8px;
+            background: #fafafa;
+            color: #667eea;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-add-model:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        .model-results {
+            margin-bottom: 16px;
+            display: none;
+        }
+        .model-results.show { display: block; }
+        .model-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: monospace;
+            margin-bottom: 4px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+        }
+        .model-item .icon { font-size: 16px; width: 20px; text-align: center; }
+        .model-item .icon.pass { color: #10b981; }
+        .model-item .icon.fail { color: #ef4444; }
+        .model-item .icon.testing { color: #f59e0b; animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .model-item.pass { border-color: #bbf7d0; background: #f0fdf4; }
+        .model-item.fail { border-color: #fecaca; background: #fef2f2; }
+        .model-item.testing { border-color: #fde68a; background: #fffbeb; }
+        .model-item .model-name { flex: 1; }
+        .model-item .model-status { font-size: 12px; }
+        .model-item .model-status.pass { color: #10b981; }
+        .model-item .model-status.fail { color: #ef4444; }
+        .model-item .model-status.testing { color: #f59e0b; }
+        .config-list-section {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .config-list-section h3 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+        }
+        .config-list { display: flex; flex-direction: column; gap: 8px; }
+        .config-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #f9fafb;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .config-item:hover { border-color: #667eea; background: #f8f9ff; }
+        .config-item.active {
+            border-color: #667eea;
+            background: #eef0ff;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.15);
+        }
+        .config-item-info { flex: 1; min-width: 0; }
+        .config-item-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .config-item-detail {
+            font-size: 11px;
+            color: #999;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .config-item-actions { display: flex; gap: 6px; flex-shrink: 0; margin-left: 10px; }
+        .config-item-actions button {
+            padding: 4px 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            background: #fff;
+            transition: all 0.15s;
+        }
+        .config-item-actions .btn-use { color: #667eea; border-color: #667eea; }
+        .config-item-actions .btn-use:hover { background: #667eea; color: #fff; }
+        .config-item.active .btn-use { background: #667eea; color: #fff; }
+        .config-item-actions .btn-edit { color: #f59e0b; border-color: #f59e0b; }
+        .config-item-actions .btn-edit:hover { background: #f59e0b; color: #fff; }
+        .config-item-actions .btn-del { color: #ef4444; border-color: #ef4444; }
+        .config-item-actions .btn-del:hover { background: #ef4444; color: #fff; }
+        .config-empty {
+            text-align: center;
+            color: #bbb;
+            font-size: 13px;
+            padding: 16px;
+        }
+        .toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #10b981;
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(16,185,129,0.4);
+            z-index: 999;
+            animation: toastIn 0.3s ease, toastOut 0.3s ease 1.7s forwards;
+            pointer-events: none;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(-50%) translateY(0); }
+            to { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+        }
     </style>
 </head>
 <body>
@@ -154,11 +329,17 @@
         <p style="text-align:center;margin-top:4px;"><a href="code_gen.html" style="color:#667eea;font-size:13px;text-decoration:none;">← 返回代码生成</a></p>
 
         <div class="form-group">
+            <label for="configName">配置名称</label>
+            <input type="text" id="configName" placeholder="例如：个人 OpenAI、公司 DeepSeek" />
+        </div>
+
+        <div class="form-group">
             <label for="provider">服务商</label>
             <select id="provider">
                 <option value="openai">OpenAI</option>
                 <option value="deepseek">DeepSeek</option>
                 <option value="anthropic">Anthropic (Claude)</option>
+                <option value="mimo">小米 MiMo</option>
                 <option value="custom">自定义</option>
             </select>
         </div>
@@ -175,71 +356,374 @@
         </div>
 
         <div class="form-group">
-            <label for="model">模型</label>
-            <input type="text" id="model" placeholder="gpt-3.5-turbo" />
+            <label>模型（测试通过才能保存）</label>
+            <div id="modelList" class="model-list"></div>
+            <button type="button" class="btn-add-model" onclick="addModelInput()">+ 添加模型</button>
         </div>
+        <div class="model-results" id="modelResults"></div>
 
         <div class="btn-row">
-            <button class="btn btn-primary" id="testBtn" onclick="testKey()">测试 Key</button>
+            <button class="btn btn-primary" id="testBtn" onclick="testKey()">测试全部模型</button>
             <button class="btn btn-save" id="saveBtn" onclick="saveConfig()">保存配置</button>
+            <button class="btn btn-clear" id="clearBtn" onclick="clearForm()">清空</button>
         </div>
 
         <div class="status" id="status"></div>
         <div class="result" id="result"></div>
+
+        <div class="config-list-section" id="configListSection">
+            <h3>已保存的配置</h3>
+            <div id="configList" class="config-list"></div>
+        </div>
     </div>
 
     <script>
         const TEST_PROMPT = '请回复"Key有效，测试通过"这八个字，不要回复其他内容。';
 
         const providerDefaults = {
-            openai:    { baseUrl: 'https://api.openai.com/v1',    model: 'gpt-3.5-turbo' },
-            deepseek:  { baseUrl: 'https://api.deepseek.com/v1',  model: 'deepseek-chat' },
-            anthropic: { baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-20241022' },
-            custom:    { baseUrl: '', model: '' }
+            openai:    { baseUrl: 'https://api.openai.com/v1',    defaultModel: 'gpt-3.5-turbo' },
+            deepseek:  { baseUrl: 'https://api.deepseek.com/v1',  defaultModel: 'deepseek-chat' },
+            anthropic: { baseUrl: 'https://api.anthropic.com/v1', defaultModel: 'claude-3-5-sonnet-20241022' },
+            mimo:      { baseUrl: 'https://token-plan-cn.xiaomimimo.com/v1', defaultModel: 'mimo-v2.5' },
+            custom:    { baseUrl: '', defaultModel: '' }
         };
 
+        const providerNames = { openai: 'OpenAI', deepseek: 'DeepSeek', anthropic: 'Anthropic', mimo: '小米 MiMo', custom: '自定义' };
+
+        let editingId = null;
+        let modelTestResults = {}; // { "modelName": true/false/undefined }
+
+        // ===== 数据层 =====
+        function getConfigs() {
+            try { return JSON.parse(localStorage.getItem('ai_configs')) || []; } catch (e) { return []; }
+        }
+
+        function saveConfigs(configs) {
+            localStorage.setItem('ai_configs', JSON.stringify(configs));
+        }
+
+        function getActiveId() {
+            return localStorage.getItem('ai_config_active') || null;
+        }
+
+        function setActiveId(id) {
+            localStorage.setItem('ai_config_active', id);
+        }
+
+        function migrateOldConfig() {
+            const old = localStorage.getItem('ai_config');
+            if (!old) return;
+            try {
+                const cfg = JSON.parse(old);
+                const configs = getConfigs();
+                configs.push({
+                    id: Date.now().toString(),
+                    name: cfg.provider ? (providerNames[cfg.provider] || cfg.provider) : '默认配置',
+                    provider: cfg.provider || 'openai',
+                    apiKey: cfg.apiKey || '',
+                    baseUrl: cfg.baseUrl || '',
+                    models: cfg.model ? [cfg.model] : []
+                });
+                saveConfigs(configs);
+                setActiveId(configs[configs.length - 1].id);
+                localStorage.removeItem('ai_config');
+            } catch (e) { /* ignore */ }
+        }
+        migrateOldConfig();
+
+        function getModels() {
+            const inputs = document.querySelectorAll('#modelList .model-input');
+            return Array.from(inputs).map(i => i.value.trim()).filter(v => v);
+        }
+
+        function setModels(models) {
+            const list = document.getElementById('modelList');
+            list.innerHTML = '';
+            if (!models || models.length === 0) {
+                addModelInput('');
+                return;
+            }
+            models.forEach(m => addModelInput(m));
+        }
+
+        function addModelInput(value) {
+            const list = document.getElementById('modelList');
+            const row = document.createElement('div');
+            row.className = 'model-row';
+            row.innerHTML = '<input type="text" class="model-input" placeholder="例如：gpt-3.5-turbo" value="' + escAttr(value || '') + '" />' +
+                '<button type="button" class="btn-del-model" onclick="removeModelInput(this)">×</button>';
+            list.appendChild(row);
+        }
+
+        function removeModelInput(btn) {
+            const rows = document.querySelectorAll('#modelList .model-row');
+            if (rows.length <= 1) {
+                btn.parentElement.querySelector('input').value = '';
+                return;
+            }
+            btn.parentElement.remove();
+        }
+
+        function escAttr(s) {
+            return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        function keyLast4(apiKey) {
+            if (!apiKey || apiKey.length < 4) return apiKey || '****';
+            return '...' + apiKey.slice(-4);
+        }
+
+        // ===== UI 渲染 =====
         document.getElementById('provider').addEventListener('change', function (e) {
             const cfg = providerDefaults[e.target.value];
             document.getElementById('baseUrl').value = cfg.baseUrl;
-            document.getElementById('model').value = cfg.model;
+            // 只在所有模型框都为空时填充默认模型
+            const models = getModels();
+            if (models.length === 0 && cfg.defaultModel) {
+                setModels([cfg.defaultModel]);
+            }
         });
 
-        // 加载已保存的配置
-        (function loadSavedConfig() {
-            const saved = localStorage.getItem('ai_config');
-            if (!saved) return;
-            try {
-                const cfg = JSON.parse(saved);
-                document.getElementById('provider').value = cfg.provider || 'openai';
-                document.getElementById('apiKey').value = cfg.apiKey || '';
-                document.getElementById('baseUrl').value = cfg.baseUrl || providerDefaults.openai.baseUrl;
-                document.getElementById('model').value = cfg.model || providerDefaults.openai.model;
-            } catch (e) { /* ignore */ }
+        function fillForm(cfg) {
+            document.getElementById('configName').value = cfg.name || '';
+            document.getElementById('apiKey').value = cfg.apiKey || '';
+            document.getElementById('baseUrl').value = cfg.baseUrl || providerDefaults[cfg.provider]?.baseUrl || '';
+            document.getElementById('provider').value = cfg.provider || 'openai';
+            setModels(cfg.models || []);
+            modelTestResults = {};
+            (cfg.models || []).forEach(m => { modelTestResults[m] = true; });
+            renderModelResults();
+        }
+
+        function clearForm() {
+            editingId = null;
+            modelTestResults = {};
+            document.getElementById('configName').value = '';
+            document.getElementById('apiKey').value = '';
+            document.getElementById('baseUrl').value = providerDefaults.openai.baseUrl;
+            document.getElementById('provider').value = 'openai';
+            setModels([providerDefaults.openai.defaultModel]);
+            document.getElementById('saveBtn').textContent = '保存配置';
+            document.getElementById('saveBtn').classList.remove('saved');
+            document.getElementById('status').className = 'status';
+            document.getElementById('status').textContent = '';
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('modelResults').classList.remove('show');
+            document.getElementById('modelResults').innerHTML = '';
+        }
+
+        // 监听模型输入变化，实时更新测试结果区
+        document.addEventListener('input', function(e) {
+            if (e.target && e.target.classList && e.target.classList.contains('model-input')) {
+                renderModelResults();
+            }
+        });
+
+        function renderModelResults() {
+            const models = getModels();
+            const el = document.getElementById('modelResults');
+            if (models.length === 0 || Object.keys(modelTestResults).length === 0) {
+                el.classList.remove('show');
+                el.innerHTML = '';
+                return;
+            }
+            el.classList.add('show');
+            el.innerHTML = models.map(m => {
+                const r = modelTestResults[m];
+                let icon, cls, status;
+                if (r === undefined) {
+                    icon = '○'; cls = ''; status = '未测试';
+                } else if (r === 'testing') {
+                    icon = '⟳'; cls = 'testing'; status = '测试中...';
+                } else if (r === true) {
+                    icon = '✓'; cls = 'pass'; status = '通过';
+                } else {
+                    icon = '✗'; cls = 'fail'; status = '失败';
+                }
+                return '<div class="model-item ' + cls + '"><span class="icon ' + cls + '">' + icon + '</span><span class="model-name">' + escHtml(m) + '</span><span class="model-status ' + cls + '">' + status + '</span></div>';
+            }).join('');
+        }
+
+        function renderConfigList() {
+            const configs = getConfigs();
+            const activeId = getActiveId();
+            const listEl = document.getElementById('configList');
+
+            if (configs.length === 0) {
+                listEl.innerHTML = '<div class="config-empty">暂无保存的配置</div>';
+                return;
+            }
+
+            listEl.innerHTML = configs.map(cfg => {
+                const isActive = cfg.id === activeId;
+                const pn = providerNames[cfg.provider] || cfg.provider;
+                const detail = pn + ' · ' + keyLast4(cfg.apiKey) + ' · ' + (cfg.models || []).length + '个模型';
+                return `
+                <div class="config-item${isActive ? ' active' : ''}" data-id="${cfg.id}">
+                    <div class="config-item-info" onclick="selectConfig('${cfg.id}')">
+                        <div class="config-item-name">${escHtml(cfg.name)}${isActive ? ' <span style="font-size:10px;color:#667eea;">(使用中)</span>' : ''}</div>
+                        <div class="config-item-detail">${escHtml(detail)}</div>
+                    </div>
+                    <div class="config-item-actions">
+                        <button class="btn-use" onclick="event.stopPropagation(); activateConfig('${cfg.id}')">${isActive ? '使用中' : '切换'}</button>
+                        <button class="btn-edit" onclick="event.stopPropagation(); editConfig('${cfg.id}')">编辑</button>
+                        <button class="btn-del" onclick="event.stopPropagation(); deleteConfig('${cfg.id}')">删除</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function escHtml(s) {
+            const div = document.createElement('div');
+            div.textContent = s;
+            return div.innerHTML;
+        }
+
+        function selectConfig(id) {
+            const configs = getConfigs();
+            const cfg = configs.find(c => c.id === id);
+            if (!cfg) return;
+            fillForm(cfg);
+            editingId = id;
+        }
+
+        function activateConfig(id) {
+            setActiveId(id);
+            renderConfigList();
+            setStatus('success', '已切换为当前配置');
+        }
+
+        function editConfig(id) {
+            const configs = getConfigs();
+            const cfg = configs.find(c => c.id === id);
+            if (!cfg) return;
+            fillForm(cfg);
+            editingId = id;
+        }
+
+        function deleteConfig(id) {
+            let configs = getConfigs();
+            const cfg = configs.find(c => c.id === id);
+            if (!cfg) return;
+            if (!confirm('确定删除配置 "' + cfg.name + '" 吗？')) return;
+
+            configs = configs.filter(c => c.id !== id);
+            saveConfigs(configs);
+
+            if (getActiveId() === id) {
+                const newActive = configs.length > 0 ? configs[0].id : null;
+                setActiveId(newActive || '');
+            }
+            if (editingId === id) clearForm();
+            renderConfigList();
+            setStatus('success', '配置已删除');
+        }
+
+        (function loadActiveConfig() {
+            const activeId = getActiveId();
+            const configs = getConfigs();
+            if (activeId) {
+                const cfg = configs.find(c => c.id === activeId);
+                if (cfg) { fillForm(cfg); editingId = cfg.id; }
+            }
+            if (!document.getElementById('baseUrl').value) {
+                document.getElementById('baseUrl').value = providerDefaults.openai.baseUrl;
+            }
+            // 确保至少有一个模型输入框
+            if (document.querySelectorAll('#modelList .model-row').length === 0) {
+                setModels([providerDefaults.openai.defaultModel]);
+            }
+            renderConfigList();
         })();
 
-        if (!document.getElementById('baseUrl').value) {
-            document.getElementById('baseUrl').value = providerDefaults.openai.baseUrl;
-        }
-        if (!document.getElementById('model').value) {
-            document.getElementById('model').value = providerDefaults.openai.model;
-        }
-
         function saveConfig() {
-            const config = {
-                provider: document.getElementById('provider').value,
-                apiKey: document.getElementById('apiKey').value.trim(),
-                baseUrl: document.getElementById('baseUrl').value.trim(),
-                model: document.getElementById('model').value.trim()
-            };
-            if (!config.apiKey) { setStatus('error', '请先填入 API Key'); return; }
-            if (!config.baseUrl) { setStatus('error', '请输入 Base URL'); return; }
-            if (!config.model)   { setStatus('error', '请输入模型名称'); return; }
-            localStorage.setItem('ai_config', JSON.stringify(config));
+            let name = document.getElementById('configName').value.trim();
+            const provider = document.getElementById('provider').value;
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const baseUrl = document.getElementById('baseUrl').value.trim();
+            const models = getModels();
+
+            if (!apiKey) { setStatus('error', '请先填入 API Key'); return; }
+            if (!baseUrl) { setStatus('error', '请输入 Base URL'); return; }
+            if (models.length === 0) { setStatus('error', '请至少输入一个模型名称'); return; }
+            if (!name) { name = providerNames[provider] || provider; document.getElementById('configName').value = name; }
+
+            // 检查表单内模型重名
+            const seen = {};
+            const localDups = [];
+            models.forEach(m => {
+                if (seen[m]) { if (!localDups.includes(m)) localDups.push(m); }
+                else seen[m] = true;
+            });
+            if (localDups.length > 0) {
+                setStatus('error', '模型名称重复：' + localDups.join('、') + '，请删除重复项');
+                return;
+            }
+
+            // 检查所有模型是否都已测试通过
+            const untested = models.filter(m => modelTestResults[m] === undefined);
+            const failed = models.filter(m => modelTestResults[m] === false);
+            if (untested.length > 0 || failed.length > 0) {
+                const bad = [...untested.map(m => m + '（未测试）'), ...failed.map(m => m + '（未通过）')];
+                setStatus('error', '以下模型未通过测试，请清空后重试：' + bad.join('、'));
+                return;
+            }
+
+            const configs = getConfigs();
+
+            // 跨配置重复检查：同一 Key + 同一模型不能重复
+            const dupModels = [];
+            models.forEach(m => {
+                const dup = configs.find(c => c.apiKey === apiKey && c.id !== editingId && (c.models || []).includes(m));
+                if (dup) dupModels.push(m + '（已存在于「' + dup.name + '」）');
+            });
+            if (dupModels.length > 0) {
+                setStatus('error', '以下模型已存在于其他配置中：' + dupModels.join('、'));
+                return;
+            }
+
+            const isNew = !editingId;
+
+            if (editingId) {
+                const idx = configs.findIndex(c => c.id === editingId);
+                if (idx !== -1) {
+                    configs[idx].name = name;
+                    configs[idx].provider = provider;
+                    configs[idx].apiKey = apiKey;
+                    configs[idx].baseUrl = baseUrl;
+                    configs[idx].models = models;
+                }
+            } else {
+                const newCfg = { id: Date.now().toString(), name, provider, apiKey, baseUrl, models };
+                configs.push(newCfg);
+                editingId = newCfg.id;
+                if (configs.length === 1) setActiveId(newCfg.id);
+            }
+
+            saveConfigs(configs);
+
             const btn = document.getElementById('saveBtn');
             btn.textContent = '已保存';
             btn.classList.add('saved');
-            setStatus('success', '配置已保存到本地，可在代码生成页面使用');
-            setTimeout(() => { btn.textContent = '保存配置'; btn.classList.remove('saved'); }, 2000);
+            setStatus('success', '配置已保存到本地');
+            renderConfigList();
+            showToast('配置已保存');
+            setTimeout(() => {
+                btn.textContent = '保存配置';
+                btn.classList.remove('saved');
+            }, 2000);
+
+            if (isNew) { clearForm(); }
+        }
+
+        function showToast(msg) {
+            const old = document.querySelector('.toast');
+            if (old) old.remove();
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.textContent = msg;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 2100);
         }
 
         function setStatus(type, msg) {
@@ -257,75 +741,91 @@
         async function testKey() {
             const apiKey  = document.getElementById('apiKey').value.trim();
             const baseUrl = document.getElementById('baseUrl').value.trim();
-            const model   = document.getElementById('model').value.trim();
             const provider = document.getElementById('provider').value;
+            const models = getModels();
             const btn = document.getElementById('testBtn');
 
             if (!apiKey) { setStatus('error', '请输入 API Key'); return; }
             if (!baseUrl) { setStatus('error', '请输入 Base URL'); return; }
-            if (!model)   { setStatus('error', '请输入模型名称'); return; }
+            if (models.length === 0) { setStatus('error', '请至少输入一个模型名称'); return; }
+
+            // 检查表单内模型重名
+            const seen = {};
+            const localDups = [];
+            models.forEach(m => {
+                if (seen[m]) { if (!localDups.includes(m)) localDups.push(m); }
+                else seen[m] = true;
+            });
+            if (localDups.length > 0) {
+                setStatus('error', '模型名称重复：' + localDups.join('、') + '，请删除重复项');
+                return;
+            }
 
             btn.disabled = true;
             document.getElementById('result').classList.remove('show');
-            setStatus('loading', '正在验证 Key...');
+            document.getElementById('result').textContent = '';
+            setStatus('loading', '正在依次测试 ' + models.length + ' 个模型...');
 
-            try {
-                let res;
-                if (provider === 'anthropic') {
-                    const url = baseUrl.replace(/\/$/, '') + '/messages';
-                    res = await fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'x-api-key': apiKey,
-                            'anthropic-version': '2023-06-01',
-                            'anthropic-dangerous-direct-browser-access': 'true'
-                        },
-                        body: JSON.stringify({
-                            model: model,
-                            max_tokens: 50,
-                            messages: [{ role: 'user', content: TEST_PROMPT }]
-                        })
-                    });
-                } else {
-                    const url = baseUrl.replace(/\/$/, '') + '/chat/completions';
-                    res = await fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': 'Bearer ' + apiKey
-                        },
-                        body: JSON.stringify({
-                            model: model,
-                            messages: [{ role: 'user', content: TEST_PROMPT }],
-                            max_tokens: 50
-                        })
-                    });
+            modelTestResults = {};
+            models.forEach(m => { modelTestResults[m] = undefined; });
+            renderModelResults();
+
+            for (let i = 0; i < models.length; i++) {
+                const model = models[i];
+                modelTestResults[model] = 'testing';
+                renderModelResults();
+                setStatus('loading', '测试 ' + (i + 1) + '/' + models.length + '：' + model + '...');
+
+                try {
+                    let res;
+                    if (provider === 'anthropic') {
+                        const url = baseUrl.replace(/\/$/, '') + '/messages';
+                        res = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-api-key': apiKey,
+                                'anthropic-version': '2023-06-01',
+                                'anthropic-dangerous-direct-browser-access': 'true'
+                            },
+                            body: JSON.stringify({ model, max_tokens: 50, messages: [{ role: 'user', content: TEST_PROMPT }] })
+                        });
+                    } else {
+                        const url = baseUrl.replace(/\/$/, '') + '/chat/completions';
+                        res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+                            body: JSON.stringify({ model, messages: [{ role: 'user', content: TEST_PROMPT }], max_tokens: 50 })
+                        });
+                    }
+                    const data = await res.json();
+                    if (!res.ok) {
+                        const msg = data.error?.message || data.error?.type || JSON.stringify(data);
+                        modelTestResults[model] = false;
+                        document.getElementById('result').textContent = (document.getElementById('result').textContent || '') + '\n' + model + ' 失败：' + msg;
+                        document.getElementById('result').classList.add('show');
+                    } else {
+                        modelTestResults[model] = true;
+                    }
+                } catch (err) {
+                    modelTestResults[model] = false;
+                    document.getElementById('result').textContent = (document.getElementById('result').textContent || '') + '\n' + model + ' 异常：' + err.message;
+                    document.getElementById('result').classList.add('show');
                 }
 
-                const data = await res.json();
-
-                if (!res.ok) {
-                    const msg = data.error?.message || data.error?.type || JSON.stringify(data);
-                    setStatus('error', 'Key 无效（HTTP ' + res.status + '）：' + msg);
-                    setResult(JSON.stringify(data, null, 2));
-                    return;
-                }
-
-                let reply = '';
-                if (provider === 'anthropic') {
-                    reply = data.content?.map(c => c.text).join('') || '';
-                } else {
-                    reply = data.choices?.[0]?.message?.content || '';
-                }
-                setStatus('success', '✓ Key 有效！');
-                setResult(reply);
-            } catch (err) {
-                setStatus('error', '请求异常：' + err.message);
-                setResult(err.stack || err.message);
-            } finally {
-                btn.disabled = false;
+                renderModelResults();
             }
+
+            const passed = models.filter(m => modelTestResults[m] === true).length;
+            const failedCount = models.filter(m => modelTestResults[m] === false).length;
+
+            if (failedCount === 0) {
+                setStatus('success', '全部 ' + passed + ' 个模型测试通过！');
+            } else {
+                setStatus('error', passed + ' 个通过，' + failedCount + ' 个失败，请清空失败的模型后再保存');
+            }
+
+            btn.disabled = false;
         }
     </script>
 </body>

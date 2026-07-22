@@ -25,6 +25,31 @@
             font-size: 13px;
         }
         .header a:hover { text-decoration: underline; }
+        .key-selector {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+        .key-selector label { color: #aab; font-size: 12px; }
+        .key-selector select {
+            padding: 3px 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+            max-width: 180px;
+        }
+        .key-selector select:focus { outline: none; border-color: #7c8aff; }
+        .key-selector select option { color: #333; background: #fff; }
+        .key-selector .no-key {
+            color: #fbbf24;
+            font-size: 12px;
+        }
         .main {
             display: flex;
             gap: 20px;
@@ -482,7 +507,13 @@
     <div class="header">
         <h1>单片机代码生成</h1>
         <p>选择单片机型号与元件，描述需求，AI 自动生成代码</p>
-        <a href="key_test.html">配置 AI Key →</a>
+        <div class="key-selector" id="keySelector">
+            <label>当前 Key：</label>
+            <select id="activeKeySelect" onchange="switchActiveKey()"></select>
+            <label>模型：</label>
+            <select id="activeModelSelect" onchange="switchActiveModel()"></select>
+            <a href="key_test.html">配置 AI Key →</a>
+        </div>
     </div>
 
     <div class="main">
@@ -847,13 +878,141 @@
         }
 
         function getConfig() {
-            const saved = localStorage.getItem('ai_config');
-            if (!saved) return null;
-            try { return JSON.parse(saved); } catch (e) { return null; }
+            const configs = getConfigs();
+            const activeId = getActiveId();
+            if (!activeId) return null;
+            const cfg = configs.find(c => c.id === activeId);
+            if (!cfg) return null;
+            const model = getActiveModel(cfg);
+            if (!model) return null; // 无可用模型视为无效
+            return { ...cfg, model };
         }
 
+        function getConfigs() {
+            try { return JSON.parse(localStorage.getItem('ai_configs')) || []; } catch (e) { return []; }
+        }
+
+        function getActiveId() {
+            return localStorage.getItem('ai_config_active') || null;
+        }
+
+        function setActiveId(id) {
+            localStorage.setItem('ai_config_active', id);
+        }
+
+        function getActiveModel(cfg) {
+            const models = cfg.models || [];
+            if (models.length === 0) return '';
+            const idx = parseInt(localStorage.getItem('ai_model_idx_' + cfg.id)) || 0;
+            return models[Math.min(idx, models.length - 1)] || models[0];
+        }
+
+        function setActiveModel(cfgId, modelName) {
+            const configs = getConfigs();
+            const cfg = configs.find(c => c.id === cfgId);
+            if (!cfg) return;
+            const idx = (cfg.models || []).indexOf(modelName);
+            if (idx >= 0) localStorage.setItem('ai_model_idx_' + cfgId, idx);
+        }
+
+        function migrateOldConfig() {
+            const old = localStorage.getItem('ai_config');
+            if (!old) return;
+            try {
+                const cfg = JSON.parse(old);
+                const configs = getConfigs();
+                configs.push({
+                    id: Date.now().toString(),
+                    name: cfg.provider || '默认配置',
+                    provider: cfg.provider || 'openai',
+                    apiKey: cfg.apiKey || '',
+                    baseUrl: cfg.baseUrl || '',
+                    models: cfg.model ? [cfg.model] : []
+                });
+                localStorage.setItem('ai_configs', JSON.stringify(configs));
+                setActiveId(configs[configs.length - 1].id);
+                localStorage.removeItem('ai_config');
+            } catch (e) { /* ignore */ }
+        }
+        migrateOldConfig();
+
+        function keyLast4(apiKey) {
+            if (!apiKey || apiKey.length < 4) return apiKey || '****';
+            return '...' + apiKey.slice(-4);
+        }
+
+        const providerNames = { openai: 'OpenAI', deepseek: 'DeepSeek', anthropic: 'Anthropic', mimo: '小米 MiMo', custom: '自定义' };
+
+        function renderKeySelector() {
+            const configs = getConfigs();
+            const activeId = getActiveId();
+            const keySelectEl = document.getElementById('activeKeySelect');
+            const modelSelectEl = document.getElementById('activeModelSelect');
+
+            if (configs.length === 0) {
+                keySelectEl.innerHTML = '<option value="">-- 无已保存的 Key --</option>';
+                keySelectEl.style.display = 'none';
+                modelSelectEl.innerHTML = '';
+                modelSelectEl.style.display = 'none';
+                return;
+            }
+
+            keySelectEl.style.display = '';
+            keySelectEl.innerHTML = configs.map(cfg => {
+                const selected = cfg.id === activeId ? ' selected' : '';
+                const pn = providerNames[cfg.provider] || cfg.provider;
+                const label = pn + ' (' + keyLast4(cfg.apiKey) + ')';
+                return '<option value="' + cfg.id + '"' + selected + '>' + escHtml(label) + '</option>';
+            }).join('');
+
+            // 渲染模型选择器
+            const activeCfg = activeId ? configs.find(c => c.id === activeId) : (configs.length > 0 ? configs[0] : null);
+            if (activeCfg && (activeCfg.models || []).length > 0) {
+                const curModel = getActiveModel(activeCfg);
+                modelSelectEl.style.display = '';
+                modelSelectEl.innerHTML = activeCfg.models.map(m => {
+                    const sel = m === curModel ? ' selected' : '';
+                    return '<option value="' + escHtml(m) + '"' + sel + '>' + escHtml(m) + '</option>';
+                }).join('');
+            } else {
+                modelSelectEl.innerHTML = '';
+                modelSelectEl.style.display = 'none';
+            }
+        }
+
+        function switchActiveKey() {
+            if (genBtn.disabled) return;
+            const newId = document.getElementById('activeKeySelect').value;
+            if (newId) {
+                setActiveId(newId);
+                renderKeySelector();
+                const config = getConfig();
+                if (config && config.apiKey && config.model) {
+                    genBtn.disabled = false;
+                    noConfigWarning.style.display = 'none';
+                }
+            }
+        }
+
+        function switchActiveModel() {
+            if (genBtn.disabled) return;
+            const activeId = getActiveId();
+            const modelName = document.getElementById('activeModelSelect').value;
+            if (activeId && modelName) {
+                setActiveModel(activeId, modelName);
+            }
+        }
+
+        function escHtml(s) {
+            const div = document.createElement('div');
+            div.textContent = s;
+            return div.innerHTML;
+        }
+
+        renderKeySelector();
+
         const config = getConfig();
-        if (!config || !config.apiKey) {
+        if (!config || !config.apiKey || !config.model) {
             genBtn.disabled = true;
             noConfigWarning.style.display = 'block';
         }
@@ -1043,6 +1202,10 @@ JSON结构如下（仅参考格式，内容根据实际接线填写）：
                 setStatus('error', '请先在 AI Key 配置页保存配置');
                 return;
             }
+            if (!config.model) {
+                setStatus('error', '当前配置无可用模型，请在配置页添加并测试模型');
+                return;
+            }
             const mcu = document.getElementById('mcu').value;
             const requirement = document.getElementById('requirement').value.trim();
             const selectedIds = getSelectedIds();
@@ -1051,6 +1214,8 @@ JSON结构如下（仅参考格式，内容根据实际接线填写）：
             if (!requirement) { setStatus('error', '请填写功能需求描述'); return; }
 
             genBtn.disabled = true;
+            document.getElementById('activeKeySelect').disabled = true;
+            document.getElementById('activeModelSelect').disabled = true;
             showLoading();
             setStatus('loading', '正在同时生成代码和接线图...');
 
@@ -1065,6 +1230,8 @@ JSON结构如下（仅参考格式，内容根据实际接线填写）：
 
             hideLoading();
             genBtn.disabled = false;
+            document.getElementById('activeKeySelect').disabled = false;
+            document.getElementById('activeModelSelect').disabled = false;
 
             // 处理代码
             if (typeof codeResult === 'string') {
