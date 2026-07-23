@@ -316,7 +316,8 @@ class CanvasEngine {
     const g = document.createElementNS(this.svgNS, 'g');
     g.setAttribute('class', 'hw-component');
     g.setAttribute('data-id', comp.id);
-    g.setAttribute('transform', `translate(${comp.x},${comp.y})`);
+    const cs = comp._scale || 1;
+    g.setAttribute('transform', `translate(${comp.x},${comp.y}) scale(${cs})`);
     if (comp.locked) g.classList.add('locked');
 
     if (comp.svgContent) {
@@ -407,10 +408,19 @@ class CanvasEngine {
     parentG.appendChild(pg);
   }
 
-  /** 元件/开发板交互绑定（选中、拖拽移动） */
+  /** 元件/开发板交互绑定（选中、拖拽移动、元件缩放） */
   _bindObjectInteraction(g, obj) {
     let dragging = false;
     let startMouse = null, startPos = null;
+    // 滚轮缩放：在元件上滚动只缩放该元件，不影响画布
+    g.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const factor = e.deltaY > 0 ? 0.9 : 1.1;
+      const newScale = Math.max(0.3, Math.min(3, (obj._scale || 1) * factor));
+      obj._scale = newScale;
+      g.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${newScale})`);
+    }, { passive: false });
     g.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       if (obj.locked) return;
@@ -433,7 +443,8 @@ class CanvasEngine {
       let ny = startPos.y + (cur.y - startMouse.y);
       const sp = this.snap(nx, ny);
       obj.x = sp.x; obj.y = sp.y;
-      g.setAttribute('transform', `translate(${obj.x},${obj.y})`);
+      const s = obj._scale || 1;
+      g.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${s})`);
       if (this.onComponentMoveCallback) this.onComponentMoveCallback(obj);
     };
     this._onObjUp = () => {
@@ -509,7 +520,8 @@ class CanvasEngine {
     const g = document.createElementNS(this.svgNS, 'g');
     g.setAttribute('class', 'hw-board');
     g.setAttribute('data-id', board.id);
-    g.setAttribute('transform', `translate(${board.x},${board.y})`);
+    const bs = board._scale || 1;
+    g.setAttribute('transform', `translate(${board.x},${board.y}) scale(${bs})`);
 
     if (board.svgContent) {
       const wrap = document.createElementNS(this.svgNS, 'g');
@@ -599,7 +611,8 @@ class CanvasEngine {
       if (obj) {
         const p = reverse ? action.from : action.to;
         obj.x = p.x; obj.y = p.y;
-        if (obj._dom) obj._dom.setAttribute('transform', `translate(${obj.x},${obj.y})`);
+        const us = obj._scale || 1;
+        if (obj._dom) obj._dom.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${us})`);
         if (this.onComponentMoveCallback) this.onComponentMoveCallback(obj);
       }
     } else if (action.type === 'add') {

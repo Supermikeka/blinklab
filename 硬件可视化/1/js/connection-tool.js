@@ -58,6 +58,12 @@ class ConnectionTool {
     });
   }
 
+  /** 计算引脚的全局坐标（考虑元件缩放） */
+  _pinGlobalPos(obj, pin) {
+    const s = obj._scale || 1;
+    return { x: obj.x + pin.x * s, y: obj.y + pin.y * s };
+  }
+
   /** 鼠标移动：实时绘制临时连线 + 实时校验 */
   _bindCanvasMove() {
     this.engine.svg.addEventListener('mousemove', (e) => {
@@ -75,7 +81,7 @@ class ConnectionTool {
         const obj = this.engine.findObj(objId);
         const pin = obj?.pins.find(p => p.id === pinId);
         if (obj && pin && pin.id !== this.activePin.pin.id) {
-          endPt = { x: obj.x + pin.x, y: obj.y + pin.y };
+          endPt = this._pinGlobalPos(obj, pin);
           const result = this.storage.validateConnection(this.activePin.pin, pin);
           valid = result.allowed;
         }
@@ -106,9 +112,10 @@ class ConnectionTool {
   /** 开始连线 */
   _startWire(obj, pin) {
     this.activePin = { obj, pin };
+    const pos = this._pinGlobalPos(obj, pin);
     this.pendingWire = {
-      start: { x: obj.x + pin.x, y: obj.y + pin.y },
-      end:   { x: obj.x + pin.x, y: obj.y + pin.y },
+      start: { x: pos.x, y: pos.y },
+      end:   { x: pos.x, y: pos.y },
       valid: true
     };
   }
@@ -186,8 +193,8 @@ class ConnectionTool {
     const toPin = toObj?.pins.find(p => p.id === wire.to.pinId);
     if (!fromObj || !toObj || !fromPin || !toPin) return;
 
-    const start = { x: fromObj.x + fromPin.x, y: fromObj.y + fromPin.y };
-    const end   = { x: toObj.x + toPin.x,   y: toObj.y + toPin.y };
+    const start = this._pinGlobalPos(fromObj, fromPin);
+    const end   = this._pinGlobalPos(toObj, toPin);
 
     const path = document.createElementNS(this.svgNS, 'path');
     let cls = 'hw-wire';
@@ -222,8 +229,8 @@ class ConnectionTool {
       const fromPin = fromObj?.pins.find(p => p.id === wire.from.pinId);
       const toPin = toObj?.pins.find(p => p.id === wire.to.pinId);
       if (!fromObj || !toObj || !fromPin || !toPin) return;
-      const start = { x: fromObj.x + fromPin.x, y: fromObj.y + fromPin.y };
-      const end   = { x: toObj.x + toPin.x,   y: toObj.y + toPin.y };
+      const start = this._pinGlobalPos(fromObj, fromPin);
+      const end   = this._pinGlobalPos(toObj, toPin);
       if (wire._dom) {
         wire._dom.setAttribute('d', this._buildPath(start, end));
         if (wire.valid) {

@@ -157,7 +157,7 @@ body {
 /* ============ 主工作区 ============ */
 .app-main {
   display: flex;
-  gap: 12px;
+  gap: 0;
   padding: 12px;
   height: calc(100vh - 56px);
 }
@@ -374,6 +374,31 @@ body {
 .ai-output .ai-msg.ok { color: var(--success); }
 .ai-output .ai-msg.warn { color: var(--warning); }
 
+/* Agent 过程展示面板 */
+.agent-panel {
+  flex-shrink: 0; max-height: 190px; display: flex; flex-direction: column;
+  border-top: 1px solid var(--border);
+  background: linear-gradient(135deg, #f5f7ff 0%, #faf5ff 100%);
+}
+.agent-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 12px; font-size: 12px; font-weight: 600; color: #4338ca;
+  border-bottom: 1px solid #e0e7ff; flex-shrink: 0;
+}
+.agent-cancel-btn {
+  border: 1px solid var(--danger); color: var(--danger); background: #fff;
+  font-size: 11px; padding: 2px 10px; border-radius: 10px; cursor: pointer;
+}
+.agent-cancel-btn:hover { background: var(--danger); color: #fff; }
+.agent-steps {
+  flex: 1; overflow-y: auto; padding: 6px 12px; font-size: 12px; min-height: 0;
+}
+.agent-step { display: flex; gap: 6px; padding: 2px 0; color: #555; line-height: 1.5; }
+.agent-step .as-icon { flex-shrink: 0; }
+.agent-step.thought { color: #8b5cf6; }
+.agent-step.warn { color: var(--warning); }
+.agent-step .as-text { word-break: break-word; }
+
 /* 题库 / 批改列表（讲师模式） */
 .list-item {
   padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
@@ -382,26 +407,6 @@ body {
 .list-item:hover { border-color: var(--primary-1); background: var(--primary-light); }
 .list-item .li-title { font-weight: 600; color: #333; }
 .list-item .li-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
-
-/* ============ 底部 NL 指令栏 ============ */
-.nl-bar {
-  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);
-  border: 1px solid rgba(135,206,235,0.3); border-radius: 24px;
-  padding: 6px 8px 6px 16px; z-index: 100;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-}
-.nl-bar input {
-  border: none; background: transparent; color: #fff;
-  font-size: 13px; width: 360px; outline: none;
-}
-.nl-bar input::placeholder { color: rgba(255,255,255,0.4); }
-.nl-bar .nl-btn {
-  padding: 6px 16px; border: none; border-radius: 18px;
-  background: linear-gradient(135deg, var(--primary-1), var(--primary-2));
-  color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
-}
 
 /* ============ 弹窗通用 ============ */
 .modal-mask {
@@ -554,21 +559,6 @@ body {
 body.mode-learner .teacher-only { display: none !important; }
 body.mode-teacher .learner-only { display: none !important; }
 
-/* ============ 右下角全局 AI 状态 ============ */
-.global-ai-status {
-  position: fixed; right: 14px; bottom: 14px; z-index: 1500;
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 12px; font-size: 11px; border-radius: 14px;
-  background: rgba(15,23,42,0.85); border: 1px solid rgba(135,206,235,0.3);
-  color: #cbd5e0; backdrop-filter: blur(6px); cursor: default;
-  transition: all 0.2s;
-}
-.global-ai-status:hover { border-color: var(--accent); }
-.global-ai-status .dot { width:7px;height:7px;border-radius:50%;background:#cbd5e0; }
-.global-ai-status.local .dot { background:#cbd5e0; }
-.global-ai-status.external { color: var(--accent); border-color: rgba(135,206,235,0.6); }
-.global-ai-status.external .dot { background: var(--accent); box-shadow:0 0 6px var(--accent); animation: pulse 1.8s infinite; }
-
 /* Toast */
 .toast-container { position: fixed; top: 70px; right: 16px; z-index: 3000; display:flex;flex-direction:column;gap:8px; }
 .toast {
@@ -603,6 +593,33 @@ body.mode-teacher .learner-only { display: none !important; }
 @media (max-width: 1100px) {
   .panel-left { width: 280px; }
   .panel-right { width: 320px; }
+}
+
+/* ============ 面板分隔线（可拖拽调整宽度） ============ */
+.panel-divider {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 10;
+  transition: background 0.15s;
+}
+.panel-divider::after {
+  content: '';
+  position: absolute;
+  top: 10%; left: 50%;
+  transform: translateX(-50%);
+  width: 2px; height: 80%;
+  border-radius: 2px;
+  background: rgba(135,206,235,0.25);
+  transition: background 0.15s, width 0.15s;
+}
+.panel-divider:hover::after,
+.panel-divider.dragging::after {
+  background: var(--accent);
+  width: 4px;
+  box-shadow: 0 0 8px rgba(135,206,235,0.5);
 }
 </style>
 </head>
@@ -663,6 +680,7 @@ body.mode-teacher .learner-only { display: none !important; }
     <div class="form-group">
       <label>开发板型号（切换自动替换）</label>
       <select id="mcu-select" class="select-styled">
+        <option value="" disabled hidden style="display:none;">— 选择开发板 —</option>
         <optgroup label="Arduino">
           <option value="arduino_uno">Arduino Uno R3</option>
           <option value="arduino_nano">Arduino Nano</option>
@@ -701,6 +719,9 @@ body.mode-teacher .learner-only { display: none !important; }
     </div>
   </aside>
 
+  <!-- 左侧分隔线 -->
+  <div class="panel-divider" id="divider-left"></div>
+
   <!-- 中间：画布区 -->
   <section class="canvas-area">
     <svg id="main-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -720,6 +741,9 @@ body.mode-teacher .learner-only { display: none !important; }
     </div>
   </section>
 
+  <!-- 右侧分隔线 -->
+  <div class="panel-divider" id="divider-right"></div>
+
   <!-- 右侧：多功能面板 -->
   <aside class="panel-right">
     <div class="right-tabs" id="right-tabs">
@@ -736,6 +760,15 @@ body.mode-teacher .learner-only { display: none !important; }
           <button class="btn-ghost btn-copy-code" id="btn-copy-code">复制</button>
         </div>
         <div class="code-box empty" id="code-output">在左侧填写需求并点击「🤖 生成」</div>
+      </div>
+
+      <!-- Agent 过程展示区 -->
+      <div class="agent-panel" id="agent-panel" style="display:none;">
+        <div class="agent-panel-header">
+          <span id="agent-panel-title">🤖 Agent 执行中</span>
+          <button class="agent-cancel-btn" id="agent-cancel" type="button">取消</button>
+        </div>
+        <div class="agent-steps" id="agent-steps"></div>
       </div>
 
       <div class="ai-msg-section">
@@ -770,18 +803,6 @@ body.mode-teacher .learner-only { display: none !important; }
     </div>
   </aside>
 </main>
-
-<!-- ============ 底部 NL 指令栏 ============ -->
-<div class="nl-bar">
-  <span style="font-size:14px;">💬</span>
-  <input type="text" id="nl-input" placeholder="自然语言指令，如：用 ESP32 实现 LED 闪烁（AI 解析后执行）" />
-  <button class="nl-btn" id="nl-submit">执行</button>
-</div>
-
-<!-- ============ 右下角全局 AI 状态 ============ -->
-<div class="global-ai-status local" id="global-ai-status" title="当前 AI 状态（点击配置）">
-  <span class="dot"></span><span id="global-ai-text">本地未配置</span>
-</div>
 
 <!-- ============ Toast 容器 ============ -->
 <div class="toast-container" id="toast-container"></div>
@@ -861,6 +882,7 @@ body.mode-teacher .learner-only { display: none !important; }
 <script src="js/resource-allocator.js"></script>
 <script src="js/wokwi-exporter.js"></script>
 <script src="js/demo-data.js"></script>
+<script src="js/agent-runner.js"></script>
 <!-- END_INJECT_JS -->
 
 <!-- ============ 新增 AI 适配层 + 业务逻辑 ============ -->
@@ -1635,8 +1657,6 @@ class AIStatusUI {
     const cfg = this.config.getConfig();   // 含 model
     const tag = document.getElementById('ai-status-tag');
     const txt = document.getElementById('ai-status-text');
-    const globalTag = document.getElementById('global-ai-status');
-    const globalTxt = document.getElementById('global-ai-text');
     const configured = this.config.isConfigured();
     const providerName = cfg ? this._providerName(cfg.provider) : '';
     const label = configured
@@ -1644,8 +1664,6 @@ class AIStatusUI {
       : '未配置 AI';
     if (tag)   { tag.className = 'ai-status ' + (configured ? 'external' : 'unconfigured'); }
     if (txt)   { txt.textContent = label; }
-    if (globalTag) { globalTag.className = 'global-ai-status ' + (configured ? 'external' : 'local'); }
-    if (globalTxt) { globalTxt.textContent = configured ? label : '本地未配置'; }
     this._renderHeaderKeySelector();
   }
   _providerName(p) {
@@ -1749,11 +1767,11 @@ class AppController {
     this._bindCanvasTools();
     this._bindAITools();
     this._bindAIConfigModal();
-    this._bindNLBar();
     this._bindRightTabs();
     this._bindTeacherTools();
     this._bindCanvasInteraction();
     this._bindKeyboard();
+    this._bindPanelDividers();
     this._refreshQuestionList();
     // 触发首次视口刷新
     this.engine.render();
@@ -2201,15 +2219,28 @@ class AppController {
   _bindAITools() {
     document.getElementById('btn-gen-ai').addEventListener('click', () => this._actionAIGenerate());
     document.getElementById('btn-ai-error').addEventListener('click', () => this._actionAIError());
+    document.getElementById('agent-cancel').addEventListener('click', () => {
+      if (this._activeRunner) {
+        this._activeRunner.cancel();
+        this._appendAIMsg('正在取消 Agent…', 'warn');
+      }
+    });
     document.getElementById('btn-copy-code').addEventListener('click', () => {
       const el = document.getElementById('code-output');
       if (el.className.includes('empty')) return globalUtils.warning('暂无代码可复制');
       const code = el.innerText;
       navigator.clipboard.writeText(code).then(() => globalUtils.success('代码已复制'));
     });
-    // 开发板型号切换：自动替换画布上的板子（保留元件，清除旧连线）
-    document.getElementById('mcu-select').addEventListener('change', (e) => {
+    // 开发板型号切换：使用 click 而非 change，确保重复选择同一型号也能触发
+    const mcuSelect = document.getElementById('mcu-select');
+    mcuSelect.addEventListener('change', (e) => {
       this._switchBoard(e.target.value);
+    });
+    // 当画布上无板子时，重置下拉框为空，使重复选择同一型号也能触发 change
+    mcuSelect.addEventListener('mousedown', () => {
+      if (this.engine.boards.length === 0) {
+        mcuSelect.value = '';
+      }
     });
   }
 
@@ -2233,7 +2264,6 @@ class AppController {
   /* ============ AI 配置弹窗 ============ */
   _bindAIConfigModal() {
     document.getElementById('btn-ai-config').addEventListener('click', () => this._openAIConfig());
-    document.getElementById('global-ai-status').addEventListener('click', () => this._openAIConfig());
     document.getElementById('ai-status-tag').addEventListener('click', () => this._openAIConfig());
     document.querySelectorAll('[data-close]').forEach(el => {
       el.addEventListener('click', () => {
@@ -2549,21 +2579,6 @@ class AppController {
   _escHtml(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   _escAttr(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-  /* ============ 底部 NL 指令栏 ============ */
-  _bindNLBar() {
-    const input = document.getElementById('nl-input');
-    const submit = document.getElementById('nl-submit');
-    const exec = async () => {
-      const text = input.value.trim();
-      if (!text) return globalUtils.warning('请输入指令');
-      submit.disabled = true; submit.textContent = '解析中...';
-      try { await this._actionNL(text); }
-      finally { submit.disabled = false; submit.textContent = '执行'; }
-    };
-    submit.addEventListener('click', exec);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') exec(); });
-  }
-
   /* ============ 右侧 Tab 切换 ============ */
   _bindRightTabs() {
     document.querySelectorAll('#right-tabs button').forEach(btn => {
@@ -2650,7 +2665,48 @@ class AppController {
     });
   }
 
-  /* ============ AI 业务：统一生成入口（按勾选决定） ============ */
+  /* ============ 面板分隔线拖拽 ============ */
+  _bindPanelDividers() {
+    const leftPanel = document.querySelector('.panel-left');
+    const rightPanel = document.querySelector('.panel-right');
+    const dividerLeft = document.getElementById('divider-left');
+    const dividerRight = document.getElementById('divider-right');
+
+    const initDrag = (divider, panel, isLeft) => {
+      let dragging = false;
+      let startX = 0, startW = 0;
+      divider.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        startX = e.clientX;
+        startW = panel.offsetWidth;
+        divider.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const delta = e.clientX - startX;
+        let newW = isLeft ? startW + delta : startW - delta;
+        newW = Math.max(220, Math.min(560, newW));
+        panel.style.width = newW + 'px';
+        panel.style.flexShrink = '0';
+      });
+      document.addEventListener('mouseup', () => {
+        if (dragging) {
+          dragging = false;
+          divider.classList.remove('dragging');
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+        }
+      });
+    };
+
+    if (dividerLeft)  initDrag(dividerLeft,  leftPanel,  true);
+    if (dividerRight) initDrag(dividerRight, rightPanel, false);
+  }
+
+  /* ============ AI 业务：Agent 多轮生成入口 ============ */
   async _actionAIGenerate() {
     if (!this._checkAIConfigured()) return;
     const wantWire = document.getElementById('opt-wire').checked;
@@ -2662,237 +2718,183 @@ class AppController {
     if (!requirement) {
       return globalUtils.warning('请在左侧填写功能需求描述');
     }
-    // 接线必须有开发板（下拉框已自动放置板子，这里只是兜底校验）
+    if (this._activeRunner) {
+      return globalUtils.warning('Agent 正在运行中，请先取消或等待完成');
+    }
+    return this._runAgent(requirement, wantWire, wantCode);
+  }
+
+  /* ============ Agent 多轮模式：启动与收尾 ============ */
+  async _runAgent(requirement, wantWire, wantCode) {
+    const mode = wantWire && wantCode ? 'code+wiring' : (wantWire ? 'wiring' : 'code');
+    const tag = mode === 'code+wiring' ? '接线+代码' : (mode === 'wiring' ? '接线' : '代码');
     if (wantWire && !this.engine.boards.length) {
       return globalUtils.warning('请先在左侧选择开发板型号再生成接线');
     }
-    // 接线时：根据需求自动添加画布上缺失的元件（关键词匹配元件库）
-    if (wantWire) {
-      const added = this._autoAddComponentsFromRequirement(requirement);
-      if (added > 0) {
-        this._appendAIMsg(`自动添加 ${added} 个元件：${this.engine.components.slice(-added).map(c=>c.name).join('、')}`, 'ok');
-      }
-      if (!this.engine.components.length) {
-        return globalUtils.warning('未能从需求中识别所需元件，请手动添加元件到画布');
-      }
-    }
 
-    this._setAIBusy(true);
     const btn = document.getElementById('btn-gen-ai');
     const prevBtnText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '⏳ 生成中...';
-
-    // 代码区 loading（仅当代码勾选）
     const codeEl = document.getElementById('code-output');
-    let prevEmpty = codeEl.className.includes('empty');
+    const prevEmpty = codeEl.className.includes('empty');
+
+    this._setAIBusy(true);
+    btn.disabled = true;
+    btn.textContent = '⏳ Agent 运行中…';
     if (wantCode) {
       codeEl.className = 'code-box';
-      codeEl.textContent = '⏳ AI 正在生成代码...';
+      codeEl.textContent = '⏳ Agent 正在生成代码...';
+    }
+    this._switchTab('code');
+    this._agentPanelReset(tag);
+    this._appendAIMsg(`Agent 启动（${tag} 模式）`, 'info');
+
+    const runner = new window.AgentRunner({
+      app: this,
+      onEvent: (ev) => this._agentPanelEvent(ev)
+    });
+    this._activeRunner = runner;
+
+    let result;
+    try {
+      result = await runner.run(requirement, mode);
+    } catch (e) {
+      result = { status: 'error', message: e.message };
+    } finally {
+      this._activeRunner = null;
+      this._setAIBusy(false);
+      btn.disabled = false;
+      btn.textContent = prevBtnText;
     }
 
-    const tag = wantWire && wantCode ? '接线+代码' : (wantWire ? '接线' : '代码');
-    this._appendAIMsg(`正在调用 AI 生成${tag}...`, 'info');
+    // 代码区兜底：未生成代码则恢复占位
+    if (wantCode && !runner.codeGenerated && prevEmpty) {
+      codeEl.className = 'code-box empty';
+      codeEl.textContent = '在左侧填写需求并点击「🤖 生成」';
+    }
 
-    // 构造请求上下文
-    const commonCtx = {
-      boards: this.engine.boards,
-      components: this.engine.components,
-      wires: this.connTool.wires,
-      platform: this.currentPlatform,
-      intent: requirement,
-      requirement,
-      mcu: this._currentMCUName(),
-      pinConfig: this._collectPinConfig()
+    const STATUS_LABEL = {
+      completed:     ['✅ 完成', 'ok', 'success'],
+      infeasible:    ['⛔ 不可行', 'err', 'error'],
+      cancelled:     ['🛑 已取消', 'warn', 'warning'],
+      timeout:       ['⏰ 超时', 'warn', 'warning'],
+      max_steps:     ['⚠ 达到步数上限', 'warn', 'warning'],
+      loop_detected: ['🔁 检测到循环', 'err', 'error'],
+      error:         ['❌ 出错', 'err', 'error']
     };
+    const [label, msgType, toastType] = STATUS_LABEL[result.status] || STATUS_LABEL.error;
+    this._appendAIMsg(`Agent ${label}：${result.message}`, msgType);
+    if (globalUtils[toastType]) globalUtils[toastType](`Agent ${label}（${tag}）`);
+    this._agentPanelFinish(label);
+  }
 
-    // 并行调用（按勾选决定发起哪些请求）
-    const tasks = [];
-    if (wantWire) tasks.push({ key: 'wire', p: this.aiAdapter.autoWire(commonCtx) });
-    if (wantCode) tasks.push({ key: 'code', p: this.aiAdapter.generateCode(commonCtx) });
-    const results = await Promise.all(tasks.map(t => t.p.then(r => ({ ...t, r })).catch(e => ({ ...t, r: { success: false, error: e.message } }))))
+  /* ============ Agent 过程展示面板 ============ */
+  _agentPanelReset(tag) {
+    const panel = document.getElementById('agent-panel');
+    const steps = document.getElementById('agent-steps');
+    if (!panel || !steps) return;
+    panel.style.display = 'flex';
+    steps.innerHTML = '';
+    this._lastToolRow = null;
+    const title = document.getElementById('agent-panel-title');
+    const cancelBtn = document.getElementById('agent-cancel');
+    if (title) title.textContent = `🤖 Agent 执行中 · ${tag}`;
+    if (cancelBtn) cancelBtn.style.display = '';
+  }
 
-    this._setAIBusy(false);
-    btn.disabled = false;
-    btn.textContent = prevBtnText;
-
-    let okCount = 0, failCount = 0;
-    results.forEach(({ key, r }) => {
-      if (!r.success) {
-        failCount++;
-        const label = key === 'wire' ? '接线' : '代码';
-        this._appendAIMsg(`${label}生成失败：` + r.error, 'err');
-        if (key === 'code' && prevEmpty) {
-          codeEl.className = 'code-box empty';
-          codeEl.textContent = '在左侧填写需求并点击「🤖 生成」';
-        }
-        return;
+  _agentPanelEvent(ev) {
+    const steps = document.getElementById('agent-steps');
+    const title = document.getElementById('agent-panel-title');
+    if (!steps) return;
+    const addRow = (icon, text, cls = '') => {
+      const row = document.createElement('div');
+      row.className = 'agent-step ' + cls;
+      const ic = document.createElement('span');
+      ic.className = 'as-icon';
+      ic.textContent = icon;
+      const tx = document.createElement('span');
+      tx.className = 'as-text';
+      tx.textContent = text;
+      row.appendChild(ic);
+      row.appendChild(tx);
+      steps.appendChild(row);
+      steps.scrollTop = steps.scrollHeight;
+      return row;
+    };
+    switch (ev.type) {
+      case 'step':
+        if (title) title.textContent = `🤖 Agent 执行中 · 第 ${ev.step}/${ev.maxSteps} 轮`;
+        break;
+      case 'llm_start':
+        if (title) title.textContent = `🤖 Agent 思考中…（第 ${ev.step} 轮）`;
+        break;
+      case 'thought': {
+        const t = (ev.text || '').trim();
+        if (t) addRow('💭', t.length > 140 ? t.slice(0, 140) + '…' : t, 'thought');
+        break;
       }
-      okCount++;
-      if (key === 'wire') {
-        this._applyAIWireResult(r.data || {});
-      } else {
-        const data = r.data || {};
-        if (data.code) {
-          this._showCode(data.code, 'arduino');
-          this._appendAIMsg('代码已生成', 'ok');
+      case 'tool_call':
+        this._lastToolRow = addRow('🔄', `${ev.name} ${this._agentArgsBrief(ev.name, ev.args)}`, 'tool');
+        break;
+      case 'tool_result': {
+        const ok = ev.result && ev.result.success !== false && !ev.result.error;
+        const summary = this._agentToolSummary(ev.name, ev.result);
+        if (this._lastToolRow) {
+          this._lastToolRow.querySelector('.as-icon').textContent = ok ? '✅' : '❌';
+          const tx = this._lastToolRow.querySelector('.as-text');
+          tx.textContent += summary ? ` → ${summary}` : '';
+          this._lastToolRow = null;
         } else {
-          this._appendAIMsg('AI 未返回有效代码', 'warn');
+          addRow(ok ? '✅' : '❌', `${ev.name} → ${summary}`, 'tool');
         }
-        if (data.explanation) this._appendAIMsg('说明：' + data.explanation, 'ok');
+        break;
       }
-    });
-
-    if (failCount === 0) {
-      globalUtils.success(`${tag} 生成完成（耗时 ${results.reduce((s, x) => s + (x.r.latencyMs || 0), 0)}ms）`);
-    } else if (okCount === 0) {
-      globalUtils.error(`${tag} 生成失败`);
-    } else {
-      globalUtils.warning(`部分完成：${okCount} 成功，${failCount} 失败`);
+      case 'nudge':
+        addRow('⚠️', `自动追问：${ev.missing}`, 'warn');
+        break;
+      default:
+        break;
     }
   }
 
-  /* 根据需求文本自动添加缺失元件（关键词匹配元件库）
-   * 返回新增的元件数量。已存在于画布的同类型元件不重复添加。
-   */
-  _autoAddComponentsFromRequirement(requirement) {
-    const text = (requirement || '').toLowerCase();
-    const existingTypes = new Set(this.engine.components.map(c => c.type));
-    let added = 0;
-    this.componentLib.forEach(def => {
-      // 匹配规则：元件 type 或 name 或 alias 出现在需求中
-      const keywords = [def.type, def.name, ...(def.alias || [])].map(s => (s || '').toLowerCase());
-      const hit = keywords.some(kw => kw && text.includes(kw));
-      if (hit && !existingTypes.has(def.type)) {
-        this._addComponentToCanvas(def.type);
-        existingTypes.add(def.type);
-        added++;
-      }
-    });
-    return added;
+  _agentArgsBrief(name, args = {}) {
+    switch (name) {
+      case 'analyze_task':   return `→ ${args.board || ''}，${(args.components || []).length} 个元件`;
+      case 'addComponent':   return `→ ${args.componentType || ''}${args.name ? '（' + args.name + '）' : ''}`;
+      case 'wireComponents': return `→ ${(args.wires || []).length} 条连线`;
+      case 'fixWiring':      return `→ ${(args.actions || []).length} 个修复动作`;
+      default:               return '';
+    }
   }
 
-  /* 应用 AI 接线结果到画布（智能匹配 component id 和 pin id） */
-  _applyAIWireResult(data) {
-    if (!Array.isArray(data.wires) || data.wires.length === 0) {
-      this._appendAIMsg('AI 未返回连线', 'warn');
-      if (data.notes) this._appendAIMsg('接线说明：' + data.notes, 'ok');
-      if (data.explanation) this._appendAIMsg('AI 说明：' + data.explanation, 'ok');
-      return;
+  _agentToolSummary(name, r = {}) {
+    if (r.error) return String(r.error).slice(0, 80);
+    switch (name) {
+      case 'analyze_task':
+        return r.feasible ? `可行，${(r.components || []).length} 个元件可用` : String(r.reason || '不可行').slice(0, 80);
+      case 'addComponent':
+        return r.success === false ? (r.error || '失败') : `${r.componentId}${r.reused ? '（复用）' : ''}`;
+      case 'wireComponents':
+        return `成功 ${r.wired || 0} 条${r.invalidWires ? `，${r.invalidWires.length} 条不合规` : ''}`;
+      case 'generateCode':
+        return r.success ? `${r.lines} 行，已显示在代码区` : '生成失败';
+      case 'validateWiring':
+        return r.valid ? '全部合规' : `${(r.errors || []).length} 处错误`;
+      case 'fixWiring':
+        return `${(r.results || []).filter(x => x.status === 'ok').length}/${(r.results || []).length} 个动作成功`;
+      default:
+        return '';
     }
+  }
 
-    // 收集画布上所有元件和开发板（用于智能匹配）
-    const allObjs = [...this.engine.boards, ...this.engine.components];
-    const board = this.engine.boards[0];
-    const components = this.engine.components;
-
-    // 建立 AI 返回的 component 标识 → 画布真实 objId 的映射
-    // AI 可能返回: "mcu"（指板子）, 或元件的真实 id, 或元件 type, 或 "comp0" 这种序号
-    const compIdMap = new Map();
-    if (board) {
-      compIdMap.set('mcu', board.id);
-      compIdMap.set('MCU', board.id);
-      compIdMap.set(board.type, board.id);
+  _agentPanelFinish(label) {
+    const title = document.getElementById('agent-panel-title');
+    const cancelBtn = document.getElementById('agent-cancel');
+    if (title) title.textContent = `🤖 Agent ${label}`;
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (this._lastToolRow) {
+      this._lastToolRow.querySelector('.as-icon').textContent = '✅';
+      this._lastToolRow = null;
     }
-    components.forEach((c, idx) => {
-      compIdMap.set(c.id, c.id);            // 真实 id（最佳情况）
-      compIdMap.set(c.type, c.id);          // 元件类型
-      compIdMap.set(c.name, c.id);          // 元件名称
-      compIdMap.set('comp' + idx, c.id);    // code_gen 风格序号 comp0/comp1
-    });
-
-    // 智能匹配 pin：AI 可能返回 pin id 或 pin name，都不区分大小写匹配
-    const matchPin = (obj, aiPin) => {
-      if (!obj || !aiPin) return null;
-      const aiPinStr = String(aiPin).trim();
-      // 1. 精确匹配 pin id
-      let pin = obj.pins.find(p => p.id === aiPinStr);
-      if (pin) return pin.id;
-      // 2. 精确匹配 pin name
-      pin = obj.pins.find(p => p.name === aiPinStr);
-      if (pin) return pin.id;
-      // 3. 不区分大小写匹配 id
-      const lower = aiPinStr.toLowerCase();
-      pin = obj.pins.find(p => p.id.toLowerCase() === lower);
-      if (pin) return pin.id;
-      // 4. 不区分大小写匹配 name
-      pin = obj.pins.find(p => (p.name || '').toLowerCase() === lower);
-      if (pin) return pin.id;
-      // 5. 去除空格/连字符后匹配（如 "GPIO 14" vs "GPIO14"）
-      const normalize = s => String(s || '').toLowerCase().replace(/[\s\-_]/g, '');
-      const aiNorm = normalize(aiPinStr);
-      pin = obj.pins.find(p => normalize(p.id) === aiNorm || normalize(p.name) === aiNorm);
-      if (pin) return pin.id;
-      return null;
-    };
-
-    // 转换 AI 返回的 wires 为画布可用的 wireSpecs
-    const wireSpecs = [];
-    const failedWires = [];
-    data.wires.forEach((w, idx) => {
-      // 兼容两种格式
-      let aiFrom, aiTo;
-      if (w.from && w.from.component) {
-        // code_gen 风格：{from:{component, pin}, to:{component, pin}}
-        aiFrom = { comp: w.from.component, pin: w.from.pin };
-        aiTo   = { comp: w.to.component,   pin: w.to.pin };
-      } else if (typeof w.from === 'string') {
-        // 标准格式：{from:"objId.pinId", to:"objId.pinId"}
-        const [fc, fp] = w.from.split('.');
-        const [tc, tp] = w.to.split('.');
-        aiFrom = { comp: fc, pin: fp };
-        aiTo   = { comp: tc, pin: tp };
-      } else {
-        failedWires.push({ idx, reason: '格式无法识别' });
-        return;
-      }
-
-      // 映射 component id
-      const fromObjId = compIdMap.get(aiFrom.comp) || aiFrom.comp;
-      const toObjId   = compIdMap.get(aiTo.comp)   || aiTo.comp;
-      const fromObj = this.engine.findObj(fromObjId);
-      const toObj   = this.engine.findObj(toObjId);
-
-      if (!fromObj) {
-        failedWires.push({ idx, reason: `找不到元件 "${aiFrom.comp}"` });
-        return;
-      }
-      if (!toObj) {
-        failedWires.push({ idx, reason: `找不到元件 "${aiTo.comp}"` });
-        return;
-      }
-
-      // 映射 pin id
-      const fromPinId = matchPin(fromObj, aiFrom.pin);
-      const toPinId   = matchPin(toObj,   aiTo.pin);
-      if (!fromPinId) {
-        failedWires.push({ idx, reason: `在 ${fromObj.name} 上找不到引脚 "${aiFrom.pin}"` });
-        return;
-      }
-      if (!toPinId) {
-        failedWires.push({ idx, reason: `在 ${toObj.name} 上找不到引脚 "${aiTo.pin}"` });
-        return;
-      }
-
-      wireSpecs.push({
-        from: fromObjId + '.' + fromPinId,
-        to: toObjId + '.' + toPinId,
-        type: 'ai',
-        valid: w.valid !== false
-      });
-    });
-
-    if (wireSpecs.length) {
-      this.connTool.addAIWires(wireSpecs);
-      this._appendAIMsg(`AI 生成 ${wireSpecs.length} 条连线`, 'ok');
-    } else {
-      this._appendAIMsg('AI 返回的连线无法匹配到画布元件', 'warn');
-    }
-    if (failedWires.length) {
-      this._appendAIMsg(`${failedWires.length} 条连线匹配失败：` + failedWires.map(f => `[${f.idx+1}] ${f.reason}`).join('；'), 'warn');
-    }
-    if (data.notes) this._appendAIMsg('接线说明：' + data.notes, 'ok');
-    if (data.explanation) this._appendAIMsg('AI 说明：' + data.explanation, 'ok');
   }
 
   /* AI 忙状态：锁定 Key/Model 选择器 */
