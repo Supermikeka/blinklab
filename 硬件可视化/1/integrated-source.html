@@ -157,7 +157,7 @@ body {
 /* ============ 主工作区 ============ */
 .app-main {
   display: flex;
-  gap: 12px;
+  gap: 0;
   padding: 12px;
   height: calc(100vh - 56px);
 }
@@ -383,26 +383,6 @@ body {
 .list-item .li-title { font-weight: 600; color: #333; }
 .list-item .li-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 
-/* ============ 底部 NL 指令栏 ============ */
-.nl-bar {
-  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);
-  border: 1px solid rgba(135,206,235,0.3); border-radius: 24px;
-  padding: 6px 8px 6px 16px; z-index: 100;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-}
-.nl-bar input {
-  border: none; background: transparent; color: #fff;
-  font-size: 13px; width: 360px; outline: none;
-}
-.nl-bar input::placeholder { color: rgba(255,255,255,0.4); }
-.nl-bar .nl-btn {
-  padding: 6px 16px; border: none; border-radius: 18px;
-  background: linear-gradient(135deg, var(--primary-1), var(--primary-2));
-  color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
-}
-
 /* ============ 弹窗通用 ============ */
 .modal-mask {
   position: fixed; inset: 0; background: rgba(0,0,0,0.55);
@@ -554,21 +534,6 @@ body {
 body.mode-learner .teacher-only { display: none !important; }
 body.mode-teacher .learner-only { display: none !important; }
 
-/* ============ 右下角全局 AI 状态 ============ */
-.global-ai-status {
-  position: fixed; right: 14px; bottom: 14px; z-index: 1500;
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 12px; font-size: 11px; border-radius: 14px;
-  background: rgba(15,23,42,0.85); border: 1px solid rgba(135,206,235,0.3);
-  color: #cbd5e0; backdrop-filter: blur(6px); cursor: default;
-  transition: all 0.2s;
-}
-.global-ai-status:hover { border-color: var(--accent); }
-.global-ai-status .dot { width:7px;height:7px;border-radius:50%;background:#cbd5e0; }
-.global-ai-status.local .dot { background:#cbd5e0; }
-.global-ai-status.external { color: var(--accent); border-color: rgba(135,206,235,0.6); }
-.global-ai-status.external .dot { background: var(--accent); box-shadow:0 0 6px var(--accent); animation: pulse 1.8s infinite; }
-
 /* Toast */
 .toast-container { position: fixed; top: 70px; right: 16px; z-index: 3000; display:flex;flex-direction:column;gap:8px; }
 .toast {
@@ -603,6 +568,33 @@ body.mode-teacher .learner-only { display: none !important; }
 @media (max-width: 1100px) {
   .panel-left { width: 280px; }
   .panel-right { width: 320px; }
+}
+
+/* ============ 面板分隔线（可拖拽调整宽度） ============ */
+.panel-divider {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 10;
+  transition: background 0.15s;
+}
+.panel-divider::after {
+  content: '';
+  position: absolute;
+  top: 10%; left: 50%;
+  transform: translateX(-50%);
+  width: 2px; height: 80%;
+  border-radius: 2px;
+  background: rgba(135,206,235,0.25);
+  transition: background 0.15s, width 0.15s;
+}
+.panel-divider:hover::after,
+.panel-divider.dragging::after {
+  background: var(--accent);
+  width: 4px;
+  box-shadow: 0 0 8px rgba(135,206,235,0.5);
 }
 </style>
 </head>
@@ -663,6 +655,7 @@ body.mode-teacher .learner-only { display: none !important; }
     <div class="form-group">
       <label>开发板型号（切换自动替换）</label>
       <select id="mcu-select" class="select-styled">
+        <option value="" disabled hidden style="display:none;">— 选择开发板 —</option>
         <optgroup label="Arduino">
           <option value="arduino_uno">Arduino Uno R3</option>
           <option value="arduino_nano">Arduino Nano</option>
@@ -701,6 +694,9 @@ body.mode-teacher .learner-only { display: none !important; }
     </div>
   </aside>
 
+  <!-- 左侧分隔线 -->
+  <div class="panel-divider" id="divider-left"></div>
+
   <!-- 中间：画布区 -->
   <section class="canvas-area">
     <svg id="main-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -719,6 +715,9 @@ body.mode-teacher .learner-only { display: none !important; }
       <span id="status-violation" style="color:var(--wire-violation);display:none;">⚠ 存在违规连线</span>
     </div>
   </section>
+
+  <!-- 右侧分隔线 -->
+  <div class="panel-divider" id="divider-right"></div>
 
   <!-- 右侧：多功能面板 -->
   <aside class="panel-right">
@@ -770,18 +769,6 @@ body.mode-teacher .learner-only { display: none !important; }
     </div>
   </aside>
 </main>
-
-<!-- ============ 底部 NL 指令栏 ============ -->
-<div class="nl-bar">
-  <span style="font-size:14px;">💬</span>
-  <input type="text" id="nl-input" placeholder="自然语言指令，如：用 ESP32 实现 LED 闪烁（AI 解析后执行）" />
-  <button class="nl-btn" id="nl-submit">执行</button>
-</div>
-
-<!-- ============ 右下角全局 AI 状态 ============ -->
-<div class="global-ai-status local" id="global-ai-status" title="当前 AI 状态（点击配置）">
-  <span class="dot"></span><span id="global-ai-text">本地未配置</span>
-</div>
 
 <!-- ============ Toast 容器 ============ -->
 <div class="toast-container" id="toast-container"></div>
@@ -1635,8 +1622,6 @@ class AIStatusUI {
     const cfg = this.config.getConfig();   // 含 model
     const tag = document.getElementById('ai-status-tag');
     const txt = document.getElementById('ai-status-text');
-    const globalTag = document.getElementById('global-ai-status');
-    const globalTxt = document.getElementById('global-ai-text');
     const configured = this.config.isConfigured();
     const providerName = cfg ? this._providerName(cfg.provider) : '';
     const label = configured
@@ -1644,8 +1629,6 @@ class AIStatusUI {
       : '未配置 AI';
     if (tag)   { tag.className = 'ai-status ' + (configured ? 'external' : 'unconfigured'); }
     if (txt)   { txt.textContent = label; }
-    if (globalTag) { globalTag.className = 'global-ai-status ' + (configured ? 'external' : 'local'); }
-    if (globalTxt) { globalTxt.textContent = configured ? label : '本地未配置'; }
     this._renderHeaderKeySelector();
   }
   _providerName(p) {
@@ -1749,11 +1732,11 @@ class AppController {
     this._bindCanvasTools();
     this._bindAITools();
     this._bindAIConfigModal();
-    this._bindNLBar();
     this._bindRightTabs();
     this._bindTeacherTools();
     this._bindCanvasInteraction();
     this._bindKeyboard();
+    this._bindPanelDividers();
     this._refreshQuestionList();
     // 触发首次视口刷新
     this.engine.render();
@@ -2207,9 +2190,16 @@ class AppController {
       const code = el.innerText;
       navigator.clipboard.writeText(code).then(() => globalUtils.success('代码已复制'));
     });
-    // 开发板型号切换：自动替换画布上的板子（保留元件，清除旧连线）
-    document.getElementById('mcu-select').addEventListener('change', (e) => {
+    // 开发板型号切换：使用 click 而非 change，确保重复选择同一型号也能触发
+    const mcuSelect = document.getElementById('mcu-select');
+    mcuSelect.addEventListener('change', (e) => {
       this._switchBoard(e.target.value);
+    });
+    // 当画布上无板子时，重置下拉框为空，使重复选择同一型号也能触发 change
+    mcuSelect.addEventListener('mousedown', () => {
+      if (this.engine.boards.length === 0) {
+        mcuSelect.value = '';
+      }
     });
   }
 
@@ -2233,7 +2223,6 @@ class AppController {
   /* ============ AI 配置弹窗 ============ */
   _bindAIConfigModal() {
     document.getElementById('btn-ai-config').addEventListener('click', () => this._openAIConfig());
-    document.getElementById('global-ai-status').addEventListener('click', () => this._openAIConfig());
     document.getElementById('ai-status-tag').addEventListener('click', () => this._openAIConfig());
     document.querySelectorAll('[data-close]').forEach(el => {
       el.addEventListener('click', () => {
@@ -2549,21 +2538,6 @@ class AppController {
   _escHtml(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   _escAttr(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-  /* ============ 底部 NL 指令栏 ============ */
-  _bindNLBar() {
-    const input = document.getElementById('nl-input');
-    const submit = document.getElementById('nl-submit');
-    const exec = async () => {
-      const text = input.value.trim();
-      if (!text) return globalUtils.warning('请输入指令');
-      submit.disabled = true; submit.textContent = '解析中...';
-      try { await this._actionNL(text); }
-      finally { submit.disabled = false; submit.textContent = '执行'; }
-    };
-    submit.addEventListener('click', exec);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') exec(); });
-  }
-
   /* ============ 右侧 Tab 切换 ============ */
   _bindRightTabs() {
     document.querySelectorAll('#right-tabs button').forEach(btn => {
@@ -2648,6 +2622,47 @@ class AppController {
         }
       }
     });
+  }
+
+  /* ============ 面板分隔线拖拽 ============ */
+  _bindPanelDividers() {
+    const leftPanel = document.querySelector('.panel-left');
+    const rightPanel = document.querySelector('.panel-right');
+    const dividerLeft = document.getElementById('divider-left');
+    const dividerRight = document.getElementById('divider-right');
+
+    const initDrag = (divider, panel, isLeft) => {
+      let dragging = false;
+      let startX = 0, startW = 0;
+      divider.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        startX = e.clientX;
+        startW = panel.offsetWidth;
+        divider.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const delta = e.clientX - startX;
+        let newW = isLeft ? startW + delta : startW - delta;
+        newW = Math.max(220, Math.min(560, newW));
+        panel.style.width = newW + 'px';
+        panel.style.flexShrink = '0';
+      });
+      document.addEventListener('mouseup', () => {
+        if (dragging) {
+          dragging = false;
+          divider.classList.remove('dragging');
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+        }
+      });
+    };
+
+    if (dividerLeft)  initDrag(dividerLeft,  leftPanel,  true);
+    if (dividerRight) initDrag(dividerRight, rightPanel, false);
   }
 
   /* ============ AI 业务：统一生成入口（按勾选决定） ============ */
