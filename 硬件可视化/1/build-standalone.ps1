@@ -26,7 +26,8 @@ $jsOrder = @(
   'nl-parser.js',
   'resource-allocator.js',
   'ai-bridge.js',
-  'demo-data.js'
+  'demo-data.js',
+  'agent-runner.js'
 )
 
 function Build-Standalone($srcHtml, $outHtml) {

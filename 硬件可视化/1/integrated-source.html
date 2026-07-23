@@ -374,6 +374,31 @@ body {
 .ai-output .ai-msg.ok { color: var(--success); }
 .ai-output .ai-msg.warn { color: var(--warning); }
 
+/* Agent 过程展示面板 */
+.agent-panel {
+  flex-shrink: 0; max-height: 190px; display: flex; flex-direction: column;
+  border-top: 1px solid var(--border);
+  background: linear-gradient(135deg, #f5f7ff 0%, #faf5ff 100%);
+}
+.agent-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 12px; font-size: 12px; font-weight: 600; color: #4338ca;
+  border-bottom: 1px solid #e0e7ff; flex-shrink: 0;
+}
+.agent-cancel-btn {
+  border: 1px solid var(--danger); color: var(--danger); background: #fff;
+  font-size: 11px; padding: 2px 10px; border-radius: 10px; cursor: pointer;
+}
+.agent-cancel-btn:hover { background: var(--danger); color: #fff; }
+.agent-steps {
+  flex: 1; overflow-y: auto; padding: 6px 12px; font-size: 12px; min-height: 0;
+}
+.agent-step { display: flex; gap: 6px; padding: 2px 0; color: #555; line-height: 1.5; }
+.agent-step .as-icon { flex-shrink: 0; }
+.agent-step.thought { color: #8b5cf6; }
+.agent-step.warn { color: var(--warning); }
+.agent-step .as-text { word-break: break-word; }
+
 /* 题库 / 批改列表（讲师模式） */
 .list-item {
   padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
@@ -691,6 +716,7 @@ body.mode-teacher .learner-only { display: none !important; }
       <div class="ai-gen-options">
         <label class="ai-opt-check"><input type="checkbox" id="opt-wire" checked><span>接线图</span></label>
         <label class="ai-opt-check"><input type="checkbox" id="opt-code" checked><span>代码</span></label>
+        <label class="ai-opt-check" title="勾选后使用旧的单轮并行调用，不展示 Agent 过程"><input type="checkbox" id="opt-legacy"><span>兼容模式</span></label>
       </div>
       <button class="btn-grad btn-gen-ai" id="btn-gen-ai" title="根据勾选生成接线图/代码">🤖 生成</button>
     </div>
@@ -736,6 +762,15 @@ body.mode-teacher .learner-only { display: none !important; }
           <button class="btn-ghost btn-copy-code" id="btn-copy-code">复制</button>
         </div>
         <div class="code-box empty" id="code-output">在左侧填写需求并点击「🤖 生成」</div>
+      </div>
+
+      <!-- Agent 过程展示区 -->
+      <div class="agent-panel" id="agent-panel" style="display:none;">
+        <div class="agent-panel-header">
+          <span id="agent-panel-title">🤖 Agent 执行中</span>
+          <button class="agent-cancel-btn" id="agent-cancel" type="button">取消</button>
+        </div>
+        <div class="agent-steps" id="agent-steps"></div>
       </div>
 
       <div class="ai-msg-section">
@@ -861,6 +896,7 @@ body.mode-teacher .learner-only { display: none !important; }
 <script src="js/resource-allocator.js"></script>
 <script src="js/wokwi-exporter.js"></script>
 <script src="js/demo-data.js"></script>
+<script src="js/agent-runner.js"></script>
 <!-- END_INJECT_JS -->
 
 <!-- ============ 新增 AI 适配层 + 业务逻辑 ============ -->
@@ -2201,6 +2237,12 @@ class AppController {
   _bindAITools() {
     document.getElementById('btn-gen-ai').addEventListener('click', () => this._actionAIGenerate());
     document.getElementById('btn-ai-error').addEventListener('click', () => this._actionAIError());
+    document.getElementById('agent-cancel').addEventListener('click', () => {
+      if (this._activeRunner) {
+        this._activeRunner.cancel();
+        this._appendAIMsg('正在取消 Agent…', 'warn');
+      }
+    });
     document.getElementById('btn-copy-code').addEventListener('click', () => {
       const el = document.getElementById('code-output');
       if (el.className.includes('empty')) return globalUtils.warning('暂无代码可复制');
@@ -2650,8 +2692,204 @@ class AppController {
     });
   }
 
-  /* ============ AI 业务：统一生成入口（按勾选决定） ============ */
+  /* ============ AI 业务：统一生成入口（Agent 多轮 / 兼容单轮） ============ */
   async _actionAIGenerate() {
+    if (!this._checkAIConfigured()) return;
+    const wantWire = document.getElementById('opt-wire').checked;
+    const wantCode = document.getElementById('opt-code').checked;
+    if (!wantWire && !wantCode) {
+      return globalUtils.warning('请至少勾选「接线图」或「代码」中的一项');
+    }
+    const requirement = document.getElementById('requirement-input')?.value.trim() || '';
+    if (!requirement) {
+      return globalUtils.warning('请在左侧填写功能需求描述');
+    }
+    if (this._activeRunner) {
+      return globalUtils.warning('Agent 正在运行中，请先取消或等待完成');
+    }
+    // 默认 Agent 多轮模式；勾选「兼容模式」回退到原单轮并行调用
+    const legacyMode = document.getElementById('opt-legacy')?.checked;
+    if (!legacyMode && window.AgentRunner) {
+      return this._runAgent(requirement, wantWire, wantCode);
+    }
+    return this._actionAIGenerateLegacy();
+  }
+
+  /* ============ Agent 多轮模式：启动与收尾 ============ */
+  async _runAgent(requirement, wantWire, wantCode) {
+    const mode = wantWire && wantCode ? 'code+wiring' : (wantWire ? 'wiring' : 'code');
+    const tag = mode === 'code+wiring' ? '接线+代码' : (mode === 'wiring' ? '接线' : '代码');
+    if (wantWire && !this.engine.boards.length) {
+      return globalUtils.warning('请先在左侧选择开发板型号再生成接线');
+    }
+
+    const btn = document.getElementById('btn-gen-ai');
+    const prevBtnText = btn.textContent;
+    const codeEl = document.getElementById('code-output');
+    const prevEmpty = codeEl.className.includes('empty');
+
+    this._setAIBusy(true);
+    btn.disabled = true;
+    btn.textContent = '⏳ Agent 运行中…';
+    if (wantCode) {
+      codeEl.className = 'code-box';
+      codeEl.textContent = '⏳ Agent 正在生成代码...';
+    }
+    this._switchTab('code');
+    this._agentPanelReset(tag);
+    this._appendAIMsg(`Agent 启动（${tag} 模式）`, 'info');
+
+    const runner = new window.AgentRunner({
+      app: this,
+      onEvent: (ev) => this._agentPanelEvent(ev)
+    });
+    this._activeRunner = runner;
+
+    let result;
+    try {
+      result = await runner.run(requirement, mode);
+    } catch (e) {
+      result = { status: 'error', message: e.message };
+    } finally {
+      this._activeRunner = null;
+      this._setAIBusy(false);
+      btn.disabled = false;
+      btn.textContent = prevBtnText;
+    }
+
+    // 代码区兜底：未生成代码则恢复占位
+    if (wantCode && !runner.codeGenerated && prevEmpty) {
+      codeEl.className = 'code-box empty';
+      codeEl.textContent = '在左侧填写需求并点击「🤖 生成」';
+    }
+
+    const STATUS_LABEL = {
+      completed:     ['✅ 完成', 'ok', 'success'],
+      infeasible:    ['⛔ 不可行', 'err', 'error'],
+      cancelled:     ['🛑 已取消', 'warn', 'warning'],
+      timeout:       ['⏰ 超时', 'warn', 'warning'],
+      max_steps:     ['⚠ 达到步数上限', 'warn', 'warning'],
+      loop_detected: ['🔁 检测到循环', 'err', 'error'],
+      error:         ['❌ 出错', 'err', 'error']
+    };
+    const [label, msgType, toastType] = STATUS_LABEL[result.status] || STATUS_LABEL.error;
+    this._appendAIMsg(`Agent ${label}：${result.message}`, msgType);
+    if (globalUtils[toastType]) globalUtils[toastType](`Agent ${label}（${tag}）`);
+    this._agentPanelFinish(label);
+  }
+
+  /* ============ Agent 过程展示面板 ============ */
+  _agentPanelReset(tag) {
+    const panel = document.getElementById('agent-panel');
+    const steps = document.getElementById('agent-steps');
+    if (!panel || !steps) return;
+    panel.style.display = 'flex';
+    steps.innerHTML = '';
+    this._lastToolRow = null;
+    const title = document.getElementById('agent-panel-title');
+    const cancelBtn = document.getElementById('agent-cancel');
+    if (title) title.textContent = `🤖 Agent 执行中 · ${tag}`;
+    if (cancelBtn) cancelBtn.style.display = '';
+  }
+
+  _agentPanelEvent(ev) {
+    const steps = document.getElementById('agent-steps');
+    const title = document.getElementById('agent-panel-title');
+    if (!steps) return;
+    const addRow = (icon, text, cls = '') => {
+      const row = document.createElement('div');
+      row.className = 'agent-step ' + cls;
+      const ic = document.createElement('span');
+      ic.className = 'as-icon';
+      ic.textContent = icon;
+      const tx = document.createElement('span');
+      tx.className = 'as-text';
+      tx.textContent = text;
+      row.appendChild(ic);
+      row.appendChild(tx);
+      steps.appendChild(row);
+      steps.scrollTop = steps.scrollHeight;
+      return row;
+    };
+    switch (ev.type) {
+      case 'step':
+        if (title) title.textContent = `🤖 Agent 执行中 · 第 ${ev.step}/${ev.maxSteps} 轮`;
+        break;
+      case 'llm_start':
+        if (title) title.textContent = `🤖 Agent 思考中…（第 ${ev.step} 轮）`;
+        break;
+      case 'thought': {
+        const t = (ev.text || '').trim();
+        if (t) addRow('💭', t.length > 140 ? t.slice(0, 140) + '…' : t, 'thought');
+        break;
+      }
+      case 'tool_call':
+        this._lastToolRow = addRow('🔄', `${ev.name} ${this._agentArgsBrief(ev.name, ev.args)}`, 'tool');
+        break;
+      case 'tool_result': {
+        const ok = ev.result && ev.result.success !== false && !ev.result.error;
+        const summary = this._agentToolSummary(ev.name, ev.result);
+        if (this._lastToolRow) {
+          this._lastToolRow.querySelector('.as-icon').textContent = ok ? '✅' : '❌';
+          const tx = this._lastToolRow.querySelector('.as-text');
+          tx.textContent += summary ? ` → ${summary}` : '';
+          this._lastToolRow = null;
+        } else {
+          addRow(ok ? '✅' : '❌', `${ev.name} → ${summary}`, 'tool');
+        }
+        break;
+      }
+      case 'nudge':
+        addRow('⚠️', `自动追问：${ev.missing}`, 'warn');
+        break;
+      default:
+        break;
+    }
+  }
+
+  _agentArgsBrief(name, args = {}) {
+    switch (name) {
+      case 'analyze_task':   return `→ ${args.board || ''}，${(args.components || []).length} 个元件`;
+      case 'addComponent':   return `→ ${args.componentType || ''}${args.name ? '（' + args.name + '）' : ''}`;
+      case 'wireComponents': return `→ ${(args.wires || []).length} 条连线`;
+      case 'fixWiring':      return `→ ${(args.actions || []).length} 个修复动作`;
+      default:               return '';
+    }
+  }
+
+  _agentToolSummary(name, r = {}) {
+    if (r.error) return String(r.error).slice(0, 80);
+    switch (name) {
+      case 'analyze_task':
+        return r.feasible ? `可行，${(r.components || []).length} 个元件可用` : String(r.reason || '不可行').slice(0, 80);
+      case 'addComponent':
+        return r.success === false ? (r.error || '失败') : `${r.componentId}${r.reused ? '（复用）' : ''}`;
+      case 'wireComponents':
+        return `成功 ${r.wired || 0} 条${r.invalidWires ? `，${r.invalidWires.length} 条不合规` : ''}`;
+      case 'generateCode':
+        return r.success ? `${r.lines} 行，已显示在代码区` : '生成失败';
+      case 'validateWiring':
+        return r.valid ? '全部合规' : `${(r.errors || []).length} 处错误`;
+      case 'fixWiring':
+        return `${(r.results || []).filter(x => x.status === 'ok').length}/${(r.results || []).length} 个动作成功`;
+      default:
+        return '';
+    }
+  }
+
+  _agentPanelFinish(label) {
+    const title = document.getElementById('agent-panel-title');
+    const cancelBtn = document.getElementById('agent-cancel');
+    if (title) title.textContent = `🤖 Agent ${label}`;
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (this._lastToolRow) {
+      this._lastToolRow.querySelector('.as-icon').textContent = '✅';
+      this._lastToolRow = null;
+    }
+  }
+
+  /* ============ 兼容模式：原单轮并行调用（按勾选决定） ============ */
+  async _actionAIGenerateLegacy() {
     if (!this._checkAIConfigured()) return;
     const wantWire = document.getElementById('opt-wire').checked;
     const wantCode = document.getElementById('opt-code').checked;
