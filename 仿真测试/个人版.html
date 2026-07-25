@@ -1,0 +1,3741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>硬件可视化实训平台 · 单机个人版</title>
+<style>
+/* ============================================================
+ * 单机个人版 - 全新轻量化 UI
+ * - 深浅两套主题（data-theme="dark" | "light"）
+ * - 顶部菜单：画布操作 / 硬件校准 / AI配置 / 本地草稿库 / 导出
+ * - 左侧元件库 + 右侧代码预览/笔记面板
+ * - 完全离线，无任何云端接口
+ * ============================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===== 主题变量 ===== */
+:root,
+[data-theme="dark"] {
+  --bg-grad-1: #1a1a2e;
+  --bg-grad-2: #16213e;
+  --panel-bg: #1e1e2e;
+  --panel-bg-soft: #252538;
+  --text-main: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-strong: #f8fafc;
+  --border: #2d3748;
+  --border-soft: #3a4555;
+  --primary-1: #667eea;
+  --primary-2: #764ba2;
+  --primary: #818cf8;
+  --primary-light: rgba(102,126,234,0.15);
+  --accent: #87ceeb;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --canvas-bg-1: #1e2a4a;
+  --canvas-bg-2: #2a3a5e;
+  --grid-line: rgba(255,255,255,0.09);
+  --ruler-text: rgba(255,255,255,0.4);
+  --code-bg: #0f172a;
+  --code-text: #cdd6f4;
+  --input-bg: #2d3748;
+  --input-text: #f1f5f9;
+  --wire-color-power: #22c55e;
+  --wire-color-ground: #6b7280;
+  --wire-color-digital: #3b82f6;
+  --wire-color-analog: #a855f7;
+  --wire-color-i2c: #f97316;
+  --wire-normal: #ffffff;
+  --wire-violation: #ef4444;
+  --wire-ai: #87ceeb;
+  --pin-locked: #6b7280;
+  --comp-bg: #f8fafc;
+  --comp-border: #cbd5e1;
+  --comp-text: #1e293b;
+  --board-bg: #eef2ff;
+  --board-border: #667eea;
+  --btn-ghost-bg: rgba(255,255,255,0.05);
+  --btn-ghost-border: rgba(255,255,255,0.2);
+  --btn-ghost-text: #cdd6f4;
+  --modal-bg: #1e1e2e;
+  --hover-bg: rgba(135,206,235,0.08);
+}
+
+[data-theme="light"] {
+  --bg-grad-1: #e0e7ff;
+  --bg-grad-2: #f3f4f6;
+  --panel-bg: #ffffff;
+  --panel-bg-soft: #f9fafb;
+  --text-main: #1f2937;
+  --text-dim: #6b7280;
+  --text-strong: #111827;
+  --border: #e5e7eb;
+  --border-soft: #d1d5db;
+  --primary-1: #667eea;
+  --primary-2: #764ba2;
+  --primary: #4f46e5;
+  --primary-light: #eef2ff;
+  --accent: #0ea5e9;
+  --canvas-bg-1: #f8fafc;
+  --canvas-bg-2: #eef2ff;
+  --grid-line: rgba(15,23,42,0.12);
+  --ruler-text: rgba(15,23,42,0.45);
+  --code-bg: #f1f5f9;
+  --code-text: #1e293b;
+  --input-bg: #ffffff;
+  --input-text: #1f2937;
+  --comp-bg: #ffffff;
+  --comp-border: #cbd5e1;
+  --comp-text: #1e293b;
+  --board-bg: #eef2ff;
+  --board-border: #667eea;
+  --btn-ghost-bg: #ffffff;
+  --btn-ghost-border: #d1d5db;
+  --btn-ghost-text: #374151;
+  --modal-bg: #ffffff;
+  --hover-bg: rgba(102,126,234,0.08);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
+  min-height: 100vh;
+  color: var(--text-main);
+  overflow: hidden;
+  font-size: 13px;
+}
+
+/* ============ 顶部 Header ============ */
+.app-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 8px 16px;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--border);
+  height: 52px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+}
+.app-title {
+  font-size: 15px; font-weight: 600; color: var(--text-strong);
+  white-space: nowrap;
+}
+.app-title .sub {
+  font-size: 11px; color: var(--accent); font-weight: 400; margin-left: 6px;
+}
+
+/* 顶部菜单 */
+.top-menu {
+  display: inline-flex; gap: 4px;
+  background: var(--panel-bg-soft);
+  border-radius: 8px; padding: 3px;
+}
+.top-menu button {
+  padding: 6px 14px; border: none; background: transparent;
+  color: var(--text-dim); font-size: 12px; font-weight: 500;
+  border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  white-space: nowrap;
+}
+.top-menu button:hover { color: var(--text-strong); background: var(--hover-bg); }
+.top-menu button.active {
+  background: linear-gradient(135deg, var(--primary-1), var(--primary-2));
+  color: #fff; box-shadow: 0 2px 6px rgba(102,126,234,0.35);
+}
+
+.header-spacer { flex: 1; }
+
+/* 顶部工具组 */
+.tool-group { display: inline-flex; gap: 4px; align-items: center; }
+.tool-btn {
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  background: var(--btn-ghost-bg);
+  color: var(--btn-ghost-text);
+  border-radius: 6px; cursor: pointer;
+  font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tool-btn.active { border-color: var(--accent); color: var(--accent); background: var(--primary-light); }
+
+.btn-grad {
+  padding: 6px 14px; border: none; border-radius: 6px;
+  background: linear-gradient(135deg, var(--primary-1), var(--primary-2));
+  color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s; white-space: nowrap;
+}
+.btn-grad:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(102,126,234,0.4); }
+.btn-grad:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-ghost {
+  padding: 6px 12px;
+  border: 1px solid var(--btn-ghost-border);
+  background: var(--btn-ghost-bg);
+  color: var(--btn-ghost-text);
+  border-radius: 6px; cursor: pointer;
+  font-size: 12px; transition: all 0.15s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.theme-toggle {
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  background: var(--btn-ghost-bg);
+  color: var(--btn-ghost-text);
+  border-radius: 50%; cursor: pointer;
+  font-size: 14px; transition: all 0.2s;
+}
+.theme-toggle:hover { transform: rotate(15deg); border-color: var(--accent); }
+
+/* AI 状态标签 */
+.ai-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; font-size: 11px;
+  border-radius: 14px; border: 1px solid var(--border);
+  background: var(--panel-bg-soft); color: var(--text-dim);
+  cursor: pointer; transition: all 0.2s;
+}
+.ai-status .dot { width:7px; height:7px; border-radius:50%; background: var(--text-dim); }
+.ai-status.external { color: var(--accent); border-color: rgba(135,206,235,0.6); }
+.ai-status.external .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 1.8s infinite; }
+.ai-status.unconfigured { color: var(--warning); border-color: rgba(245,158,11,0.5); }
+.ai-status.unconfigured .dot { background: var(--warning); }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+/* ============ 主工作区 ============ */
+.app-main {
+  display: flex; gap: 0; padding: 10px;
+  height: calc(100vh - 52px);
+}
+
+/* 左侧面板 */
+.panel-left {
+  width: 320px; flex-shrink: 0;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.panel-left h2 {
+  font-size: 13px; color: var(--text-strong);
+  padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 11px; color: var(--text-dim); font-weight: 500; }
+.form-group select, .form-group input, .form-group textarea {
+  width: 100%; padding: 6px 9px;
+  border: 1px solid var(--border); border-radius: 5px;
+  font-size: 12px; font-family: inherit;
+  background: var(--input-bg); color: var(--input-text);
+  transition: border-color 0.2s;
+}
+.form-group select:focus, .form-group input:focus, .form-group textarea:focus {
+  outline: none; border-color: var(--primary-1);
+  box-shadow: 0 0 0 2px rgba(102,126,234,0.15);
+}
+.form-group textarea { resize: vertical; min-height: 54px; }
+
+/* AI 生成选项 */
+.ai-gen-options {
+  display: flex; gap: 8px; margin-top: 6px;
+  padding: 7px 9px;
+  background: var(--primary-light);
+  border-radius: 7px; border: 1px solid var(--border);
+}
+.ai-opt-check {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--primary); cursor: pointer; font-weight: 600;
+  padding: 3px 9px; border-radius: 12px;
+  background: var(--input-bg); border: 1px solid var(--border-soft);
+  transition: all 0.15s; user-select: none;
+}
+.ai-opt-check:hover { border-color: var(--primary-1); }
+.ai-opt-check input { margin: 0; cursor: pointer; width: 13px; height: 13px; accent-color: var(--primary-1); }
+.btn-gen-ai { margin-top: 6px; width: 100%; padding: 8px 14px; font-size: 12px; }
+
+/* 美化的下拉框 */
+.select-styled {
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23818cf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px !important;
+  cursor: pointer;
+}
+
+/* 元件库网格 */
+.component-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  max-height: 220px; overflow-y: auto;
+}
+.component-item {
+  display: flex; align-items: center; gap: 4px;
+  padding: 5px 7px; border: 1px solid var(--border);
+  border-radius: 5px; cursor: grab; font-size: 11px; color: var(--text-main);
+  transition: all 0.15s; user-select: none;
+}
+.component-item:hover { border-color: var(--primary-1); background: var(--primary-light); }
+.component-item .ci-icon { font-size: 13px; }
+.component-item .ci-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ============ 画布区 ============ */
+.canvas-area {
+  flex: 1; position: relative;
+  background: linear-gradient(135deg, var(--canvas-bg-1) 0%, var(--canvas-bg-2) 100%);
+  border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: inset 0 0 30px rgba(102,126,234,0.08);
+}
+#main-canvas { width: 100%; height: 100%; display: block; }
+.canvas-status {
+  position: absolute; bottom: 6px; left: 10px;
+  display: flex; gap: 10px; font-size: 10px; color: rgba(255,255,255,0.7);
+  pointer-events: none;
+}
+.canvas-hint {
+  position: absolute; top: 6px; right: 10px;
+  font-size: 10px; color: rgba(255,255,255,0.6);
+  background: rgba(30,42,74,0.6); padding: 3px 9px; border-radius: 10px;
+  border: 1px solid rgba(135,206,235,0.2);
+}
+.wire-legend {
+  position: absolute; top: 8px; left: 10px;
+  background: rgba(255,255,255,0.95); border-radius: 7px;
+  padding: 6px 10px; font-size: 10px; color: #334155;
+  display: flex; flex-direction: column; gap: 3px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  border: 1px solid rgba(102,126,234,0.2);
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* ============ 右侧面板 ============ */
+.panel-right {
+  width: 360px; flex-shrink: 0;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.right-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: var(--panel-bg-soft);
+}
+.right-tabs button {
+  flex: 1; padding: 9px; border: none; background: transparent;
+  font-size: 12px; color: var(--text-dim); cursor: pointer; font-weight: 500;
+  border-bottom: 2px solid transparent; transition: all 0.15s;
+}
+.right-tabs button:hover { color: var(--text-main); }
+.right-tabs button.active { color: var(--primary); border-bottom-color: var(--primary-1); }
+
+.tab-pane { display: none; flex: 1; overflow: hidden; padding: 10px; flex-direction: column; }
+.tab-pane.active { display: flex; }
+
+/* 代码区 */
+.code-pane { padding: 0; }
+.code-section {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 10px; border-bottom: 1px solid var(--border);
+}
+.code-section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 6px;
+}
+.code-section-title { font-size: 12px; font-weight: 600; color: var(--text-strong); }
+.btn-copy-code { padding: 3px 10px; font-size: 11px; }
+.code-box {
+  flex: 1; min-height: 80px;
+  background: var(--code-bg); border-radius: 7px; padding: 12px;
+  font-family: "Fira Code","Consolas","Monaco",monospace; font-size: 11px;
+  line-height: 1.6; color: var(--code-text); white-space: pre-wrap;
+  word-break: break-word; overflow-y: auto;
+}
+.code-box.empty {
+  color: var(--text-dim); background: var(--panel-bg-soft);
+  border: 2px dashed var(--border);
+  display:flex; align-items:center; justify-content:center; text-align:center;
+}
+.ai-msg-section {
+  flex-shrink: 0; height: 140px;
+  display: flex; flex-direction: column;
+  padding: 8px 10px; background: var(--panel-bg-soft);
+  border-top: 1px solid var(--border);
+}
+.ai-msg-header {
+  font-size: 11px; font-weight: 600; color: var(--text-dim);
+  margin-bottom: 4px; padding-bottom: 3px;
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.ai-output {
+  flex: 1; overflow-y: auto; min-height: 0;
+  background: transparent; border: none; padding: 0;
+  font-size: 11px; color: var(--text-main);
+}
+.ai-output .ai-msg { padding: 4px 0; border-bottom: 1px dashed var(--border); }
+.ai-output .ai-msg:last-child { border-bottom: none; }
+.ai-output .ai-msg.err { color: var(--danger); }
+.ai-output .ai-msg.ok { color: var(--success); }
+.ai-output .ai-msg.warn { color: var(--warning); }
+.ai-output .ai-msg.info { color: var(--text-dim); }
+
+/* 笔记面板 */
+.notes-pane { padding: 10px; }
+.notes-toolbar {
+  display: flex; gap: 6px; margin-bottom: 6px;
+  align-items: center;
+}
+.notes-toolbar .note-title {
+  flex: 1; padding: 5px 8px;
+  border: 1px solid var(--border); border-radius: 5px;
+  font-size: 12px; background: var(--input-bg); color: var(--input-text);
+}
+.notes-toolbar .note-save-status {
+  font-size: 10px; color: var(--text-dim);
+}
+#project-notes {
+  flex: 1; width: 100%;
+  border: 1px solid var(--border); border-radius: 7px;
+  padding: 10px; font-size: 12px; line-height: 1.6;
+  background: var(--input-bg); color: var(--input-text);
+  font-family: inherit; resize: none; min-height: 200px;
+}
+#project-notes:focus { outline: none; border-color: var(--primary-1); box-shadow: 0 0 0 2px rgba(102,126,234,0.15); }
+
+/* 知识库面板 */
+.knowledge-pane { padding: 10px; overflow-y: auto; }
+
+/* ============ 弹窗通用 ============ */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: none; align-items: center; justify-content: center; z-index: 2000;
+}
+.modal-mask.show { display: flex; }
+.modal-box {
+  background: var(--modal-bg); border-radius: 12px;
+  width: 560px; max-width: 92vw; max-height: 88vh;
+  overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  border: 1px solid var(--border);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+}
+.modal-header h3 { font-size: 14px; color: var(--text-strong); }
+.modal-close {
+  width: 26px; height: 26px; border: none;
+  background: var(--panel-bg-soft); border-radius: 5px;
+  cursor: pointer; font-size: 16px; color: var(--text-dim);
+}
+.modal-close:hover { background: var(--border); color: var(--text-strong); }
+.modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; font-size: 12px; color: var(--text-main); }
+.modal-footer {
+  padding: 10px 16px; border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 8px;
+}
+
+/* 配置表单 */
+.cfg-form .form-group { margin-bottom: 10px; }
+.cfg-form .hint-box {
+  background: var(--primary-light); border: 1px solid var(--border);
+  border-left: 3px solid var(--primary-1);
+  border-radius: 5px; padding: 8px 10px;
+  font-size: 11px; color: var(--text-main); line-height: 1.6; margin-bottom: 10px;
+}
+.cfg-form .cfg-list-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.cfg-form .cfg-list-section h3 { font-size: 13px; color: var(--text-strong); margin-bottom: 8px; }
+.cfg-form .cfg-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.cfg-form .cfg-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel-bg-soft); transition: all 0.15s;
+}
+.cfg-form .cfg-item:hover { border-color: var(--primary-1); }
+.cfg-form .cfg-item.active { border-color: var(--primary-1); box-shadow: 0 0 0 2px rgba(102,126,234,0.15); }
+.cfg-form .cfg-item-info { flex: 1; min-width: 0; cursor: pointer; }
+.cfg-form .cfg-item-name { font-size: 12px; font-weight: 600; color: var(--text-strong); }
+.cfg-form .cfg-item-detail { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+.cfg-form .cfg-item-actions { display: flex; gap: 4px; flex-shrink: 0; margin-left: 6px; }
+.cfg-form .cfg-item-actions button {
+  padding: 3px 7px; border: 1px solid var(--border-soft); border-radius: 4px;
+  font-size: 10px; cursor: pointer; background: var(--input-bg); color: var(--text-main);
+  transition: all 0.15s;
+}
+.cfg-form .cfg-item-actions .btn-use { color: var(--primary-1); border-color: var(--primary-1); }
+.cfg-form .cfg-item-actions .btn-use:hover { background: var(--primary-1); color: #fff; }
+.cfg-form .cfg-item.active .btn-use { background: var(--primary-1); color: #fff; }
+.cfg-form .cfg-item-actions .btn-edit { color: var(--warning); border-color: var(--warning); }
+.cfg-form .cfg-item-actions .btn-edit:hover { background: var(--warning); color: #fff; }
+.cfg-form .cfg-item-actions .btn-del { color: var(--danger); border-color: var(--danger); }
+.cfg-form .cfg-item-actions .btn-del:hover { background: var(--danger); color: #fff; }
+.cfg-form .cfg-empty { text-align: center; color: var(--text-dim); font-size: 12px; padding: 12px; }
+
+.status { padding: 8px 12px; border-radius: 5px; font-size: 11px; margin-top: 10px; display: none; }
+.status.loading { background: var(--primary-light); color: var(--primary); border: 1px solid var(--border); display:block; }
+.status.success { background: rgba(16,185,129,0.1); color: var(--success); border: 1px solid rgba(16,185,129,0.3); display:block; }
+.status.error   { background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); display:block; }
+
+/* 模型输入行 */
+.cfg-form .model-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.cfg-form .model-row { display: flex; align-items: center; gap: 6px; }
+.cfg-form .model-row input { flex: 1; margin: 0; font-family: monospace; }
+.cfg-form .model-row .btn-del-model {
+  flex-shrink: 0; width: 30px; height: 30px;
+  border: 1px solid var(--border); border-radius: 5px;
+  background: var(--input-bg); color: var(--danger); font-size: 14px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.cfg-form .model-row .btn-del-model:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+.cfg-form .btn-add-model {
+  width: 100%; padding: 6px; border: 1px dashed var(--border-soft); border-radius: 5px;
+  background: var(--panel-bg-soft); color: var(--primary-1); font-size: 12px; cursor: pointer;
+}
+.cfg-form .btn-add-model:hover { border-color: var(--primary-1); background: var(--primary-light); }
+.cfg-form .model-results { margin-top: 8px; display: none; }
+.cfg-form .model-results.show { display: block; }
+.cfg-form .model-result-item {
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+  border-radius: 4px; font-size: 11px; font-family: monospace; margin-bottom: 3px;
+  background: var(--panel-bg-soft); border: 1px solid var(--border);
+}
+.cfg-form .model-result-item.pass { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.08); }
+.cfg-form .model-result-item.fail { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+.cfg-form .model-result-item.testing { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.08); }
+.cfg-form .model-result-item .icon { width: 16px; text-align: center; flex-shrink: 0; }
+.cfg-form .model-result-item.pass .icon { color: var(--success); }
+.cfg-form .model-result-item.fail .icon { color: var(--danger); }
+.cfg-form .model-result-item.testing .icon { color: var(--warning); animation: spin 1s linear infinite; }
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+.cfg-form .model-result-item .mr-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-form .model-result-item .mr-status { font-size: 10px; flex-shrink: 0; }
+
+/* ============ 本地草稿库弹窗 ============ */
+.projects-modal .modal-box { width: 720px; }
+.projects-layout { display: flex; gap: 10px; height: 480px; }
+.projects-sidebar {
+  width: 200px; flex-shrink: 0;
+  border-right: 1px solid var(--border); padding-right: 10px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.projects-sidebar h4 { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.cat-item {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: 5px;
+  font-size: 12px; cursor: pointer; color: var(--text-main);
+  display: flex; justify-content: space-between; align-items: center;
+  transition: all 0.15s;
+}
+.cat-item:hover { background: var(--hover-bg); }
+.cat-item.active { background: var(--primary-light); border-color: var(--primary-1); color: var(--primary); }
+.cat-item .cat-count { font-size: 10px; color: var(--text-dim); }
+.cat-item .cat-del { color: var(--danger); margin-left: 4px; font-size: 14px; }
+.cat-add {
+  padding: 6px; border: 1px dashed var(--border-soft); border-radius: 5px;
+  background: transparent; color: var(--primary-1); cursor: pointer; font-size: 11px;
+}
+.cat-add:hover { background: var(--primary-light); }
+
+.projects-main {
+  flex: 1; display: flex; flex-direction: column; min-width: 0;
+}
+.projects-toolbar {
+  display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+}
+.projects-list {
+  flex: 1; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.project-card {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel-bg-soft); transition: all 0.15s;
+}
+.project-card:hover { border-color: var(--primary-1); }
+.project-card .pc-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 4px;
+}
+.project-card .pc-title { font-size: 12px; font-weight: 600; color: var(--text-strong); }
+.project-card .pc-meta { font-size: 10px; color: var(--text-dim); }
+.project-card .pc-actions { display: flex; gap: 4px; margin-top: 6px; }
+.project-card .pc-actions button {
+  padding: 3px 8px; border: 1px solid var(--border-soft); border-radius: 4px;
+  background: var(--input-bg); color: var(--text-main); font-size: 10px;
+  cursor: pointer; transition: all 0.15s;
+}
+.project-card .pc-actions button:hover { border-color: var(--primary-1); color: var(--primary); }
+.project-card .pc-actions .btn-load { color: var(--success); border-color: var(--success); }
+.project-card .pc-actions .btn-load:hover { background: var(--success); color: #fff; }
+.project-card .pc-actions .btn-del { color: var(--danger); border-color: var(--danger); }
+.project-card .pc-actions .btn-del:hover { background: var(--danger); color: #fff; }
+.project-card .pc-actions .btn-template { color: var(--warning); border-color: var(--warning); }
+.project-card .pc-actions .btn-template:hover { background: var(--warning); color: #fff; }
+.empty-tip { text-align: center; color: var(--text-dim); font-size: 12px; padding: 30px; }
+
+/* ============ 画布元件/引脚视觉 ============ */
+.hw-component rect, .hw-board rect { transition: filter 0.2s; }
+.hw-component.selected rect, .hw-board.selected rect { filter: drop-shadow(0 0 6px var(--accent)); }
+.hw-component.locked, .hw-board.locked { opacity: 0.7; }
+.hw-pin { cursor: crosshair; transition: r 0.15s; }
+.hw-pin:hover { r: 6; stroke-width: 2; stroke: #fff; }
+.hw-pin.pin-type-power, .hw-pin.pin-type-vcc { fill: var(--wire-color-power); }
+.hw-pin.pin-type-ground, .hw-pin.pin-type-gnd { fill: var(--wire-color-ground); }
+.hw-pin.pin-type-digital, .hw-pin.pin-type-signal, .hw-pin.pin-type-dout, .hw-pin.pin-type-din, .hw-pin.pin-type-dinout, .hw-pin.pin-type-pwm { fill: var(--wire-color-digital); }
+.hw-pin.pin-type-analog, .hw-pin.pin-type-ain { fill: var(--wire-color-analog); }
+.hw-pin.pin-type-i2c, .hw-pin.pin-type-sda, .hw-pin.pin-type-scl { fill: var(--wire-color-i2c); }
+.hw-pin.locked { fill: var(--pin-locked) !important; cursor: not-allowed; }
+.hw-wire { fill: none; stroke-width: 2.2; cursor: pointer; filter: drop-shadow(0 0 3px currentColor); }
+.hw-wire.violation { stroke: var(--wire-violation) !important; animation: wireFlash 0.8s infinite; }
+.hw-wire.ai { stroke-width: 2.8; }
+.hw-wire.selected { stroke-width: 4; }
+.hw-comp-body { fill: var(--comp-bg); stroke: var(--comp-border); stroke-width: 1.5; rx: 8; }
+.hw-comp-label { fill: var(--comp-text); font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.hw-board-body { fill: var(--board-bg); stroke: var(--board-border); stroke-width: 2; rx: 12; }
+.hw-board-label { fill: var(--primary-1); font-size: 15px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.hw-board-sub { fill: rgba(102,126,234,0.7); font-size: 11px; text-anchor: middle; pointer-events: none; }
+.hw-pin-label { fill: #ffffff; font-size: 9px; pointer-events: none; font-family: monospace; }
+@keyframes wireFlash { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* Toast */
+.toast-container { position: fixed; top: 64px; right: 14px; z-index: 3000; display:flex; flex-direction:column; gap:6px; }
+.toast {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 7px; font-size: 12px; color: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3); animation: toastIn 0.25s;
+  max-width: 320px; opacity: 0; transform: translateX(20px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.toast.show { opacity: 1; transform: translateX(0); }
+.toast .toast-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: bold; flex-shrink: 0;
+}
+.toast .toast-msg { flex: 1; line-height: 1.4; }
+.toast.toast-success { background: var(--success); }
+.toast.toast-error   { background: var(--danger); }
+.toast.toast-warning { background: var(--warning); color: #1a1a1a; }
+.toast.toast-info    { background: var(--primary-1); }
+.toast.toast-success .toast-icon { background: rgba(255,255,255,0.3); }
+.toast.toast-error   .toast-icon { background: rgba(255,255,255,0.3); }
+.toast.toast-warning .toast-icon { background: rgba(0,0,0,0.2); }
+.toast.toast-info    .toast-icon { background: rgba(255,255,255,0.3); }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(135,206,235,0.3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(135,206,235,0.5); }
+
+/* 面板分隔线 */
+.panel-divider {
+  width: 6px; flex-shrink: 0; cursor: col-resize;
+  background: transparent; position: relative; z-index: 10;
+  transition: background 0.15s;
+}
+.panel-divider::after {
+  content: ''; position: absolute;
+  top: 10%; left: 50%; transform: translateX(-50%);
+  width: 2px; height: 80%; border-radius: 2px;
+  background: rgba(135,206,235,0.2); transition: background 0.15s, width 0.15s;
+}
+.panel-divider:hover::after, .panel-divider.dragging::after {
+  background: var(--accent); width: 4px;
+  box-shadow: 0 0 8px rgba(135,206,235,0.5);
+}
+
+/* 校准弹窗 */
+.cal-section { margin-bottom: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-bg-soft); }
+.cal-section h4 { font-size: 12px; color: var(--primary); margin-bottom: 8px; }
+.cal-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cal-form label { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: var(--text-dim); }
+.cal-form input, .cal-form select {
+  padding: 5px 7px; border: 1px solid var(--border); border-radius: 4px;
+  font-size: 11px; background: var(--input-bg); color: var(--input-text);
+}
+.pin-editor { font-size: 11px; }
+.pin-row {
+  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr 24px;
+  gap: 4px; padding: 4px 0; border-bottom: 1px dashed var(--border);
+}
+.pin-row input, .pin-row select {
+  padding: 3px 5px; border: 1px solid var(--border); border-radius: 3px;
+  font-size: 10px; background: var(--input-bg); color: var(--input-text);
+}
+.pin-row .pin-del { color: var(--danger); cursor: pointer; border: none; background: transparent; font-size: 14px; }
+.pin-add-btn {
+  margin-top: 6px; padding: 5px; border: 1px dashed var(--border-soft);
+  border-radius: 4px; background: transparent; color: var(--primary-1);
+  cursor: pointer; font-size: 11px; width: 100%;
+}
+.pin-add-btn:hover { background: var(--primary-light); }
+
+/* 响应式 */
+@media (max-width: 1100px) {
+  .panel-left { width: 260px; }
+  .panel-right { width: 300px; }
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- ============ 顶部 Header ============ -->
+<header class="app-header">
+  <div class="app-title">硬件可视化实训平台<span class="sub">单机个人版</span></div>
+
+  <!-- 简化的顶部菜单 -->
+  <nav class="top-menu">
+    <button class="active" data-menu="canvas">🖼 画布操作</button>
+    <button data-menu="calib">🔧 硬件校准</button>
+    <button data-menu="ai">🤖 AI配置</button>
+    <button data-menu="projects">📁 本地草稿库</button>
+    <button data-menu="export">📤 导出</button>
+  </nav>
+
+  <div class="header-spacer"></div>
+
+  <!-- 画布工具组（属于"画布操作"） -->
+  <div class="tool-group" id="canvas-tools">
+    <button class="tool-btn" id="btn-undo" title="撤销">↶</button>
+    <button class="tool-btn" id="btn-redo" title="重做">↷</button>
+    <button class="tool-btn" id="btn-delete" title="删除选中" style="color:var(--danger);">🗑</button>
+    <button class="tool-btn active" id="btn-snap" title="网格吸附">⊞</button>
+    <button class="tool-btn" id="btn-fit" title="重置视图">⊡</button>
+    <button class="tool-btn" id="btn-validate" title="电气校验">✓</button>
+  </div>
+
+  <!-- AI 按钮 -->
+  <div class="tool-group">
+    <button class="btn-ghost" id="btn-ai-error" title="AI 逆向错误检测">🔍 纠错</button>
+    <button class="btn-ghost" id="btn-ai-fix" title="AI 修复引脚冲突">🔧 修复冲突</button>
+    <button class="btn-ghost" id="btn-ai-purchase" title="导出元件采购清单">📋 采购清单</button>
+    <button class="btn-ghost" id="btn-ai-wiring-doc" title="导出接线说明文档">📄 接线文档</button>
+  </div>
+
+  <span class="ai-status unconfigured" id="ai-status-tag" title="点击配置 AI">
+    <span class="dot"></span><span id="ai-status-text">未配置 AI</span>
+  </span>
+
+  <button class="theme-toggle" id="theme-toggle" title="切换主题">🌓</button>
+</header>
+
+<!-- ============ 主工作区 ============ -->
+<main class="app-main">
+
+  <!-- 左侧：硬件配置面板 -->
+  <aside class="panel-left">
+    <h2>硬件配置 <span style="font-size:10px;color:var(--text-dim);font-weight:400;">点击/拖拽元件到画布</span></h2>
+
+    <div class="form-group">
+      <label>开发板型号（切换自动替换）</label>
+      <select id="mcu-select" class="select-styled">
+        <option value="" disabled hidden style="display:none;">— 选择开发板 —</option>
+        <optgroup label="Arduino">
+          <option value="arduino_uno">Arduino Uno R3</option>
+          <option value="arduino_nano">Arduino Nano</option>
+        </optgroup>
+        <optgroup label="ESP 系列">
+          <option value="esp32">ESP32 DevKit</option>
+          <option value="esp8266">ESP8266 (NodeMCU)</option>
+        </optgroup>
+        <optgroup label="STM32">
+          <option value="stm32f103">STM32F103C8T6 (Blue Pill)</option>
+        </optgroup>
+        <optgroup label="树莓派">
+          <option value="rp2040">Raspberry Pi Pico</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>元件库（点击或拖拽到画布）</label>
+      <div class="component-grid" id="component-grid"></div>
+    </div>
+
+    <div class="form-group">
+      <label>功能需求描述（用于 AI 生成）</label>
+      <textarea id="requirement-input" placeholder="例如：按下按钮后 LED 闪烁 3 次，蜂鸣器响一声..."></textarea>
+      <div class="ai-gen-options">
+        <label class="ai-opt-check"><input type="checkbox" id="opt-wire" checked><span>接线图</span></label>
+        <label class="ai-opt-check"><input type="checkbox" id="opt-code" checked><span>代码</span></label>
+        <label class="ai-opt-check"><input type="checkbox" id="opt-nl-gen"><span>NL生成工程</span></label>
+      </div>
+      <button class="btn-grad btn-gen-ai" id="btn-gen-ai" title="根据勾选生成接线图/代码/工程">🤖 生成</button>
+    </div>
+  </aside>
+
+  <!-- 左侧分隔线 -->
+  <div class="panel-divider" id="divider-left"></div>
+
+  <!-- 中间：画布区 -->
+  <section class="canvas-area">
+    <svg id="main-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="wire-legend">
+      <div class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>电源</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#6b7280"></span>地线</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>数字信号</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#a855f7"></span>模拟信号</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#f97316"></span>I2C</div>
+    </div>
+    <div class="canvas-hint">右键/中键平移 · 滚轮缩放 · 点击引脚连线</div>
+    <div class="canvas-status">
+      <span id="status-scale">100%</span>
+      <span id="status-coord">0, 0</span>
+      <span id="status-platform" style="color:var(--accent);">Arduino</span>
+      <span id="status-violation" style="color:var(--wire-violation);display:none;">⚠ 存在违规连线</span>
+    </div>
+  </section>
+
+  <!-- 右侧分隔线 -->
+  <div class="panel-divider" id="divider-right"></div>
+
+  <!-- 右侧：多功能面板 -->
+  <aside class="panel-right">
+    <div class="right-tabs" id="right-tabs">
+      <button data-tab="code" class="active">⚡ 代码/AI</button>
+      <button data-tab="notes">📝 笔记</button>
+      <button data-tab="knowledge">📚 知识库</button>
+    </div>
+
+    <!-- 代码/AI 面板 -->
+    <div class="tab-pane active code-pane" data-pane="code">
+      <div class="code-section">
+        <div class="code-section-header">
+          <span class="code-section-title">⚡ 代码</span>
+          <button class="btn-ghost btn-copy-code" id="btn-copy-code">复制</button>
+        </div>
+        <div class="code-box empty" id="code-output">在左侧填写需求并点击「🤖 生成」</div>
+      </div>
+
+      <div class="ai-msg-section">
+        <div class="ai-msg-header">
+          <span>AI 消息</span>
+          <button class="btn-ghost" id="btn-clear-ai" style="padding:2px 8px;font-size:10px;">清空</button>
+        </div>
+        <div class="ai-output" id="ai-output">
+          <div class="ai-msg info">暂无 AI 消息</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 笔记面板 -->
+    <div class="tab-pane notes-pane" data-pane="notes">
+      <div class="notes-toolbar">
+        <input type="text" class="note-title" id="note-title" placeholder="笔记标题（自动同步工程名）" />
+        <span class="note-save-status" id="note-save-status">已自动保存</span>
+      </div>
+      <textarea id="project-notes" placeholder="记录实验步骤、调试问题、参数设置...
+
+支持自动保存到本地，与当前工程绑定。"></textarea>
+    </div>
+
+    <!-- 知识库面板 -->
+    <div class="tab-pane knowledge-pane" data-pane="knowledge">
+      <div id="knowledge-content" style="font-size:12px;color:var(--text-main);line-height:1.7;">
+        <div style="color:var(--text-dim);">选中画布上的元件查看知识库</div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ============ Toast 容器 ============ -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ============ AI 配置弹窗 ============ -->
+<div class="modal-mask" id="ai-config-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🤖 AI 服务配置</h3>
+      <button class="modal-close" data-close="ai-config-modal">×</button>
+    </div>
+    <div class="modal-body cfg-form">
+      <div class="hint-box">
+        <strong>说明：</strong>所有 AI 能力（意图识别、自动接线、代码生成、错误校验、NL 生成工程、采购清单、接线文档）统一通过此适配层调用外部大模型。
+        支持多套配置，每个 API Key 与模型组合必须唯一。模型需通过测试后才能保存。
+        <br><strong>离线提示：</strong>未配置时所有 AI 功能不可用，但画布、元件库、本地草稿库、笔记等底层能力完全可用。
+      </div>
+      <div class="form-group">
+        <label>配置名称</label>
+        <input id="cfg-name" placeholder="例如：个人 OpenAI、公司 DeepSeek" />
+      </div>
+      <div class="form-group">
+        <label>服务提供商</label>
+        <select id="cfg-provider">
+          <option value="openai">OpenAI 兼容（GPT / 豆包 / DeepSeek 等）</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="anthropic">Anthropic Claude</option>
+          <option value="mimo">小米 MiMo</option>
+          <option value="custom">自定义</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>API Key</label>
+        <input id="cfg-apikey" type="password" placeholder="sk-..." autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Base URL</label>
+        <input id="cfg-baseurl" placeholder="https://api.openai.com/v1" />
+      </div>
+      <div class="form-group">
+        <label>模型（测试通过才能保存）</label>
+        <div id="cfg-model-list" class="model-list"></div>
+        <button type="button" class="btn-add-model" id="cfg-add-model">+ 添加模型</button>
+      </div>
+      <div class="model-results" id="cfg-model-results"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn-grad" id="cfg-test" style="flex:1;">测试全部模型</button>
+        <button class="btn-grad" id="cfg-save" style="flex:1;background:var(--success);">保存配置</button>
+        <button class="btn-ghost" id="cfg-clear">清空</button>
+      </div>
+      <div class="status" id="cfg-status"></div>
+
+      <div class="cfg-list-section">
+        <h3>已保存的配置</h3>
+        <div id="cfg-list" class="cfg-list"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-close="ai-config-modal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 本地草稿库弹窗 ============ -->
+<div class="modal-mask projects-modal" id="projects-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📁 本地草稿库 · 模板收藏</h3>
+      <button class="modal-close" data-close="projects-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="projects-layout">
+        <!-- 左侧分类 -->
+        <div class="projects-sidebar">
+          <h4>📂 实验分类</h4>
+          <div id="category-list"></div>
+          <button class="cat-add" id="btn-add-category">+ 新建实验文件夹</button>
+          <h4 style="margin-top:10px;">⭐ 私人模板</h4>
+          <div id="template-list"></div>
+        </div>
+        <!-- 右侧工程列表 -->
+        <div class="projects-main">
+          <div class="projects-toolbar">
+            <button class="btn-grad" id="btn-save-current">💾 保存当前工程到草稿库</button>
+            <button class="btn-ghost" id="btn-export-all">📤 批量导出全部工程</button>
+            <button class="btn-ghost" id="btn-import-project">📥 导入工程文件</button>
+          </div>
+          <div class="projects-list" id="projects-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-close="projects-modal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 硬件校准弹窗 ============ -->
+<div class="modal-mask" id="calib-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🔧 硬件参数校准（个人版 · 全开权限）</h3>
+      <button class="modal-close" data-close="calib-modal">×</button>
+    </div>
+    <div class="modal-body" id="calib-body"></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" id="calib-import">📥 导入JSON</button>
+      <button class="btn-ghost" id="calib-export">📤 导出JSON</button>
+      <button class="btn-grad" id="calib-save" style="background:var(--success);">💾 保存到本地</button>
+      <button class="btn-ghost" data-close="calib-modal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+ * 单机个人版 - 完整脚本
+ * 分层结构：
+ *   一、底层通用模块（保留原架构）
+ *      1. GlobalUtils      全局工具（Toast、文件读写、确认弹窗）
+ *      2. HardwareStorage  本地存储 + 电气约束规则容器
+ *      3. HardwareValidator 电气规则校验
+ *      4. HardwareLibrary   硬件库加载器
+ *      5. CanvasEngine      SVG 无限画布引擎
+ *      6. ConnectionTool    连线工具
+ *      7. ComponentTooltip  元件悬浮弹窗
+ *   二、AI 适配层（统一外部接口）
+ *      8. AIConfig          多配置管理
+ *      9. AIAdapter         标准化适配器（5场景，已移除 grade）
+ *     10. AIStatusUI        状态标签刷新
+ *   三、个人版专属功能
+ *     11. LocalProjectLibrary  本地草稿库 + 模板收藏
+ *     12. HardwareCalibrator   简易硬件校准弹窗
+ *     13. AIEnhancedDebugger   强化单人 AI 调试（NL生成工程、修复冲突、采购清单、接线文档）
+ *     14. AppController        主控制器（无模式切换 / 无师生体系）
+ * ============================================================ */
+'use strict';
+
+/* ============================================================
+ * 0. safeStorage - 安全本地存储垫片
+ *    file:// 协议下部分浏览器会将 file: 视为独立安全源，
+ *    导致 localStorage 抛 SecurityError，整个脚本中断。
+ *    此垫片：优先使用原生 localStorage，失败时降级为内存存储，
+ *    不改变任何既有逻辑（API 签名完全一致）。
+ * ============================================================ */
+const safeStorage = (() => {
+  const _mem = {};                       /* 内存降级存储 */
+  let _ok = true;                        /* 原生 localStorage 是否可用 */
+  try { localStorage.getItem('__ls_test__'); }
+  catch (e) { _ok = false; }
+  return {
+    getItem(k) {
+      if (_ok) { try { return localStorage.getItem(k); } catch (e) {} }
+      return _mem[k] !== undefined ? _mem[k] : null;
+    },
+    setItem(k, v) {
+      if (_ok) { try { localStorage.setItem(k, v); return; } catch (e) {} }
+      _mem[k] = String(v);
+    },
+    removeItem(k) {
+      if (_ok) { try { localStorage.removeItem(k); return; } catch (e) {} }
+      delete _mem[k];
+    }
+  };
+})();
+
+/* ============================================================
+ * 1. GlobalUtils - 全局工具
+ * ============================================================ */
+class GlobalUtils {
+  constructor() {
+    this.toastContainer = null;
+    this._initContainers();
+  }
+  _initContainers() {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => this._mount());
+    } else { this._mount(); }
+  }
+  _mount() {
+    if (!this.toastContainer) {
+      this.toastContainer = document.getElementById('toast-container') || document.createElement('div');
+      this.toastContainer.className = 'toast-container';
+      if (!this.toastContainer.parentElement) document.body.appendChild(this.toastContainer);
+    }
+  }
+  toast(msg, type = 'info', duration = 2500) {
+    this._mount();
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    t.innerHTML = `<span class="toast-icon">${this._icon(type)}</span><span class="toast-msg">${this._esc(msg)}</span>`;
+    this.toastContainer.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('show'));
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, duration);
+  }
+  success(m, d) { return this.toast(m, 'success', d); }
+  error(m, d)   { return this.toast(m, 'error', d); }
+  warning(m, d) { return this.toast(m, 'warning', d); }
+  info(m, d)    { return this.toast(m, 'info', d); }
+  _icon(type) { return { success:'✓', error:'✕', warning:'⚠', info:'ℹ' }[type] || 'ℹ'; }
+  _esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  static debounce(fn, delay = 200) { let t = null; return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), delay); }; }
+}
+window.globalUtils = new GlobalUtils();
+
+/* ============================================================
+ * 2. HardwareStorage - 本地存储 + 电气约束规则
+ * ============================================================ */
+class HardwareStorage {
+  constructor() {
+    this.STORAGE_KEYS = {
+      COMPONENTS:   'hw_components',
+      BOARDS:       'hw_boards',
+      RULES:        'hw_rules',
+      CALIBRATION:  'hw_calibration',
+      CANVAS_STATE: 'hw_canvas_state'
+    };
+    this.defaultRules = [
+      { id:'r1', name:'电源禁接信号', fromType:'power', toType:'signal', allowed:false, description:'电源引脚不可直接连接信号引脚' },
+      { id:'r2', name:'电源禁接GND', fromType:'power', toType:'ground', allowed:false, description:'电源直接接GND将造成短路' },
+      { id:'r3', name:'地线通用',   fromType:'ground', toType:'ground', allowed:true,  description:'GND引脚可互相连接形成公共地' },
+      { id:'r4', name:'模拟可接模拟', fromType:'analog', toType:'analog', allowed:true, description:'模拟引脚可互连进行信号传递' },
+      { id:'r5', name:'I2C 互连',    fromType:'i2c',    toType:'i2c',    allowed:true, description:'SDA/SCL 总线可互连' }
+    ];
+    this.initDefaultStorage();
+  }
+  initDefaultStorage() {
+    if (!safeStorage.getItem(this.STORAGE_KEYS.RULES)) this.saveRules(this.defaultRules);
+  }
+  read(key) { try { const r = safeStorage.getItem(key); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
+  write(key, data) { try { safeStorage.setItem(key, JSON.stringify(data)); return true; } catch(e){ return false; } }
+  getRules() { return this.read(this.STORAGE_KEYS.RULES) || this.defaultRules; }
+  saveRules(list) { return this.write(this.STORAGE_KEYS.RULES, list); }
+  getCalibration() { return this.read(this.STORAGE_KEYS.CALIBRATION) || {}; }
+  saveCalibration(data) { return this.write(this.STORAGE_KEYS.CALIBRATION, data); }
+  validateConnection(pinA, pinB) {
+    if (!pinA || !pinB) return { allowed: false, reason: '引脚不存在' };
+    if (pinA.locked || pinB.locked) return { allowed: false, reason: '引脚已锁定' };
+    if (pinA.id === pinB.id) return { allowed: false, reason: '不可连接自身' };
+    const rules = this.getRules();
+    const match = rules.find(r =>
+      (r.fromType === pinA.type && r.toType === pinB.type) ||
+      (r.fromType === pinB.type && r.toType === pinA.type)
+    );
+    if (match) return { allowed: match.allowed, reason: match.allowed ? '合规连接' : match.description };
+    return { allowed: true, reason: '无明确约束，默认允许' };
+  }
+  uid(prefix = 'id') { return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2,8)}`; }
+  pickJSONFile() {
+    return new Promise((resolve, reject) => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = '.json,application/json';
+      input.onchange = (e) => {
+        const f = e.target.files[0]; if (!f) return reject(new Error('未选择文件'));
+        const r = new FileReader();
+        r.onload = (ev) => { try { resolve(JSON.parse(ev.target.result)); } catch(err){ reject(new Error('JSON解析失败')); } };
+        r.onerror = () => reject(new Error('文件读取失败'));
+        r.readAsText(f);
+      };
+      input.click();
+    });
+  }
+}
+window.hardwareStorage = new HardwareStorage();
+
+/* ============================================================
+ * 3. HardwareValidator - 电气规则校验（保留底层能力）
+ * ============================================================ */
+class HardwareValidator {
+  constructor(storage) {
+    this.storage = storage;
+    this.electricalRules = [];
+    this._loaded = false;
+  }
+  loadFromStorage() { this.electricalRules = this.storage.getRules(); this._loaded = true; }
+  validatePinConnection(pinA, pinB) {
+    if (!pinA || !pinB) return { allowed:false, reason:'引脚不存在' };
+    if (pinA.locked || pinB.locked) return { allowed:false, reason:'引脚已锁定' };
+    if (pinA.id === pinB.id) return { allowed:false, reason:'不可连接自身' };
+    if (this.electricalRules.length) {
+      const m = this.electricalRules.find(r =>
+        (r.fromType === pinA.type && r.toType === pinB.type) ||
+        (r.fromType === pinB.type && r.toType === pinA.type)
+      );
+      if (m) return { allowed:m.allowed, reason:m.allowed?'合规':m.description };
+    }
+    return { allowed:true, reason:'无明确约束，默认允许' };
+  }
+}
+window.HardwareValidator = HardwareValidator;
+
+/* ============================================================
+ * 4. HardwareLibrary - 硬件库加载器（保留优先级机制）
+ * ============================================================ */
+class HardwareLibrary {
+  constructor(storage) {
+    this.storage = storage;
+    /* 内置静态库（最低优先级，离线可用） */
+    this.builtinBoards = this._initBuiltinBoards();
+    this.builtinComponents = this._initBuiltinComponents();
+    /* 运行期缓存（高优先级覆盖） */
+    this.customBoards = [];
+    this.customComponents = [];
+    this.calibration = {};
+    this._loadAll();
+  }
+
+  /* 加载优先级：LocalStorage 校准参数 > LocalStorage 导入库 > 内置静态库 */
+  _loadAll() {
+    try {
+      const imp = this.storage.read(this.storage.STORAGE_KEYS.BOARDS);
+      if (Array.isArray(imp)) {
+        this.customBoards = imp.filter(b => b && b.type);
+      }
+      const cimp = this.storage.read(this.storage.STORAGE_KEYS.COMPONENTS);
+      if (Array.isArray(cimp)) {
+        this.customComponents = cimp.filter(c => c && c.type);
+      }
+      this.calibration = this.storage.getCalibration() || {};
+    } catch (e) { /* 静默降级到内置库 */ }
+  }
+
+  /* 获取开发板定义（校准 > 导入 > 内置） */
+  getBoard(type) {
+    const calib = this.calibration[type];
+    if (calib && calib.pins && calib.pins.length) return this._mergeBoard(type, calib);
+    const imp = this.customBoards.find(b => b.type === type);
+    if (imp) return imp;
+    return this.builtinBoards.find(b => b.type === type)
+        || this._genDefaultBoard('arduino_uno');
+  }
+  _mergeBoard(type, calib) {
+    const base = this.builtinBoards.find(b => b.type === type)
+              || this._genDefaultBoard(type);
+    return {
+      ...base,
+      ...calib,
+      pins: (calib.pins || base.pins).map(p => ({ ...p }))
+    };
+  }
+
+  /* 获取所有元件定义（导入覆盖同名内置） */
+  getComponents() {
+    const map = new Map();
+    this.builtinComponents.forEach(c => map.set(c.type, c));
+    this.customComponents.forEach(c => map.set(c.type, c));
+    return Array.from(map.values());
+  }
+  getComponent(type) {
+    return this.customComponents.find(c => c.type === type)
+        || this.builtinComponents.find(c => c.type === type);
+  }
+
+  /* 列出所有可用开发板类型 */
+  listBoardTypes() {
+    const types = new Set(this.builtinBoards.map(b => b.type));
+    this.customBoards.forEach(b => types.add(b.type));
+    return Array.from(types);
+  }
+
+  /* 保存自定义开发板到 LocalStorage */
+  saveCustomBoard(board) {
+    const idx = this.customBoards.findIndex(b => b.type === board.type);
+    if (idx >= 0) this.customBoards[idx] = board; else this.customBoards.push(board);
+    this.storage.write(this.storage.STORAGE_KEYS.BOARDS, this.customBoards);
+  }
+  /* 保存校准参数 */
+  saveCalibration(type, calib) {
+    this.calibration[type] = calib;
+    this.storage.saveCalibration(this.calibration);
+  }
+
+  /* ============ 内置开发板定义 ============ */
+  _initBuiltinBoards() {
+    return ['arduino_uno','arduino_nano','esp32','esp8266','stm32f103','rp2040']
+      .map(t => this._genDefaultBoard(t));
+  }
+
+  /* 根据类型生成默认开发板 */
+  _genDefaultBoard(type) {
+    const map = {
+      arduino_uno:  { name:'Arduino Uno R3',   sub:'单片机',  w:280, h:200, pins:this._arduinoPins() },
+      arduino_nano: { name:'Arduino Nano',     sub:'单片机',  w:200, h:140, pins:this._nanoPins() },
+      esp32:        { name:'ESP32 DevKit',     sub:'WiFi MCU',w:280, h:200, pins:this._esp32Pins() },
+      esp8266:      { name:'ESP8266 NodeMCU',  sub:'WiFi MCU',w:240, h:170, pins:this._esp8266Pins() },
+      stm32f103:    { name:'STM32F103',        sub:'Blue Pill',w:220, h:140, pins:this._stm32Pins() },
+      rp2040:       { name:'Raspberry Pi Pico',sub:'RP2040',  w:240, h:150, pins:this._rp2040Pins() }
+    };
+    const m = map[type] || map.arduino_uno;
+    const OFFSET = 4;
+    return {
+      type, name: m.name, subtitle: m.sub, width: m.w, height: m.h,
+      x: 60, y: 60,
+      info: { model: m.name },
+      peripherals: {},
+      pins: m.pins.map(p => ({
+        ...p,
+        x: p.side === 'left' ? -OFFSET : (p.side === 'right' ? m.w + OFFSET : p.x)
+      }))
+    };
+  }
+
+  /* Arduino Uno R3 引脚（左：D0~D13+电源；右：A0~A5+电源） */
+  _arduinoPins() {
+    const pins = [], W = 280;
+    const leftPins = [
+      { id:'d13', name:'D13', type:'digital' },{ id:'d12', name:'D12', type:'digital' },
+      { id:'d11', name:'D11', type:'digital' },{ id:'d10', name:'D10', type:'digital' },
+      { id:'d9',  name:'D9',  type:'digital' },{ id:'d8',  name:'D8',  type:'digital' },
+      { id:'d7',  name:'D7',  type:'digital' },{ id:'d6',  name:'D6',  type:'digital' },
+      { id:'d5',  name:'D5',  type:'digital' },{ id:'d4',  name:'D4',  type:'digital' },
+      { id:'d3',  name:'D3',  type:'digital' },{ id:'d2',  name:'D2',  type:'digital' },
+      { id:'gnd1',name:'GND', type:'ground'  },{ id:'5v',  name:'5V',  type:'power'   }
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:20+i*12 }));
+    const rightPins = [
+      { id:'a5', name:'A5', type:'analog' },{ id:'a4', name:'A4', type:'analog' },
+      { id:'a3', name:'A3', type:'analog' },{ id:'a2', name:'A2', type:'analog' },
+      { id:'a1', name:'A1', type:'analog' },{ id:'a0', name:'A0', type:'analog' },
+      { id:'33v',name:'3.3V', type:'power' },{ id:'gnd2',name:'GND', type:'ground' }
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:20+i*12 }));
+    return pins;
+  }
+
+  _nanoPins() {
+    const pins = [], W = 200;
+    const leftPins = [
+      { id:'d13', name:'D13', type:'digital' },{ id:'d12', name:'D12', type:'digital' },
+      { id:'d11', name:'D11', type:'digital' },{ id:'d10', name:'D10', type:'digital' },
+      { id:'d9',  name:'D9',  type:'digital' },{ id:'d8',  name:'D8',  type:'digital' },
+      { id:'d7',  name:'D7',  type:'digital' },{ id:'d6',  name:'D6',  type:'digital' },
+      { id:'gnd', name:'GND', type:'ground'  },{ id:'5v',  name:'5V',  type:'power'   }
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:15+i*11 }));
+    const rightPins = [
+      { id:'a7', name:'A7', type:'analog' },{ id:'a6', name:'A6', type:'analog' },
+      { id:'a5', name:'A5', type:'analog' },{ id:'a4', name:'A4', type:'analog' },
+      { id:'a3', name:'A3', type:'analog' },{ id:'a2', name:'A2', type:'analog' },
+      { id:'a1', name:'A1', type:'analog' },{ id:'a0', name:'A0', type:'analog' }
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:15+i*11 }));
+    return pins;
+  }
+
+  _esp32Pins() {
+    const pins = [], W = 280;
+    const leftPins = [
+      { id:'33v',name:'3.3V',type:'power'},{ id:'en', name:'EN',  type:'digital'},
+      { id:'gp34',name:'34', type:'analog'},{ id:'gp35',name:'35', type:'analog'},
+      { id:'gp36',name:'36', type:'analog'},{ id:'gp39',name:'39', type:'analog'},
+      { id:'gp26',name:'26', type:'digital'},{ id:'gp25',name:'25', type:'digital'},
+      { id:'gp33',name:'33', type:'digital'},{ id:'gp32',name:'32', type:'digital'},
+      { id:'gp27',name:'27', type:'digital'},{ id:'gp14',name:'14', type:'digital'},
+      { id:'gnd1',name:'GND',type:'ground'}
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:18+i*12 }));
+    const rightPins = [
+      { id:'vin', name:'VIN',type:'power'},{ id:'gnd2',name:'GND',type:'ground'},
+      { id:'gp23',name:'23', type:'digital'},{ id:'gp22',name:'22', type:'digital'},
+      { id:'gp1', name:'1',  type:'digital'},{ id:'gp3', name:'3',  type:'digital'},
+      { id:'gp21',name:'21', type:'i2c'   },{ id:'gp19',name:'19', type:'digital'},
+      { id:'gp18',name:'18', type:'digital'},{ id:'gp5', name:'5',  type:'digital'},
+      { id:'gp17',name:'17', type:'digital'},{ id:'gp16',name:'16', type:'digital'},
+      { id:'gp4', name:'4',  type:'digital'}
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:18+i*12 }));
+    return pins;
+  }
+
+  _esp8266Pins() {
+    const pins = [], W = 240;
+    const leftPins = [
+      { id:'d0', name:'D0', type:'digital'},{ id:'d1', name:'D1', type:'i2c'},
+      { id:'d2', name:'D2', type:'i2c'   },{ id:'d3', name:'D3', type:'digital'},
+      { id:'d4', name:'D4', type:'digital'},{ id:'gnd',name:'GND',type:'ground'},
+      { id:'33v',name:'3V3',type:'power' }
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:20+i*15 }));
+    const rightPins = [
+      { id:'d8', name:'D8', type:'digital'},{ id:'d7', name:'D7', type:'digital'},
+      { id:'d6', name:'D6', type:'digital'},{ id:'d5', name:'D5', type:'digital'},
+      { id:'vin',name:'VIN',type:'power'  },{ id:'gnd2',name:'GND',type:'ground'}
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:20+i*15 }));
+    return pins;
+  }
+
+  _stm32Pins() {
+    const pins = [], W = 220;
+    const leftPins = [
+      { id:'33v', name:'3.3V',type:'power'},{ id:'pb12',name:'B12', type:'digital'},
+      { id:'pb13',name:'B13', type:'digital'},{ id:'pb14',name:'B14', type:'digital'},
+      { id:'pb15',name:'B15', type:'digital'},{ id:'pa8', name:'A8',  type:'digital'},
+      { id:'pa9', name:'A9',  type:'digital'},{ id:'gnd', name:'GND', type:'ground'}
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:15+i*13 }));
+    const rightPins = [
+      { id:'pa0', name:'A0',  type:'analog'},{ id:'pa1', name:'A1',  type:'analog'},
+      { id:'pa2', name:'A2',  type:'analog'},{ id:'pa3', name:'A3',  type:'analog'},
+      { id:'pa4', name:'A4',  type:'analog'},{ id:'pa5', name:'A5',  type:'analog'},
+      { id:'pa6', name:'A6',  type:'digital'},{ id:'pa7', name:'A7',  type:'digital'}
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:15+i*13 }));
+    return pins;
+  }
+
+  _rp2040Pins() {
+    const pins = [], W = 240;
+    const leftPins = [
+      { id:'gp0', name:'GP0', type:'digital'},{ id:'gp1', name:'GP1', type:'digital'},
+      { id:'gp2', name:'GP2', type:'digital'},{ id:'gp3', name:'GP3', type:'digital'},
+      { id:'gp4', name:'GP4', type:'digital'},{ id:'gp5', name:'GP5', type:'digital'},
+      { id:'gnd', name:'GND', type:'ground' },{ id:'gp6', name:'GP6', type:'digital'},
+      { id:'gp7', name:'GP7', type:'digital'},{ id:'gp8', name:'GP8', type:'digital'}
+    ];
+    leftPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'left', x:0, y:15+i*12 }));
+    const rightPins = [
+      { id:'gp9', name:'GP9', type:'digital'},{ id:'gp10',name:'GP10',type:'digital'},
+      { id:'gp11',name:'GP11',type:'digital'},{ id:'gp12',name:'GP12',type:'digital'},
+      { id:'gp13',name:'GP13',type:'digital'},{ id:'gp14',name:'GP14',type:'digital'},
+      { id:'gp15',name:'GP15',type:'digital'},{ id:'33v', name:'3V3', type:'power'},
+      { id:'gnd2',name:'GND', type:'ground' },{ id:'gp28',name:'GP28',type:'analog'}
+    ];
+    rightPins.forEach((p, i) => pins.push({ id:p.id, name:p.name, type:p.type, side:'right', x:W, y:15+i*12 }));
+    return pins;
+  }
+
+  /* ============ 内置元件库（多引脚，左右分布） ============ */
+  _initBuiltinComponents() {
+    const comps = [];
+    const PIN_OUT = 4;
+    /* 引脚生成器：左侧引脚定位在元件左外侧；右侧引脚在右外侧 */
+    const makePins = (W, H) => ({
+      left:  (id, label, type, idx, total) => ({ id, name: label, type, side: 'left',
+        x: -PIN_OUT, y: Math.round(H * (idx + 1) / (total + 1)) }),
+      right: (id, label, type, idx, total) => ({ id, name: label, type, side: 'right',
+        x: W + PIN_OUT, y: Math.round(H * (idx + 1) / (total + 1)) })
+    });
+
+    /* LED：Anode(信号左) / Cathode(GND左) */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'led', name:'LED', icon:'💡', width:W, height:H, alias:['发光二极管','灯'], pins:[
+      P.left('anode','Anode','digital',0,2), P.left('cathode','Cathode','ground',1,2)
+    ]}); }
+    /* 按钮：VCC/Signal/GND（右侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'button', name:'按钮', icon:'🔘', width:W, height:H, alias:['按键','开关','button'], pins:[
+      P.right('gnd','GND','ground',0,3), P.right('signal','Signal','digital',1,3), P.right('vcc','VCC','power',2,3)
+    ]}); }
+    /* 蜂鸣器：VCC/SIG/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'buzzer', name:'蜂鸣器', icon:'🔊', width:W, height:H, alias:['蜂鸣','声响','buzzer'], pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','SIG','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+    /* 舵机：Signal/VCC/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'servo', name:'舵机 SG90', icon:'⚙️', width:W, height:H, alias:['舵机','伺服','servo','sg90'], pins:[
+      P.left('signal','Signal','digital',0,3), P.left('vcc','VCC','power',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+    /* 超声波：VCC/TRIG/ECHO/GND（左侧，width=100） */
+    { const W=100, H=55, P=makePins(W,H);
+    comps.push({ type:'ultrasonic', name:'超声波 HC-SR04', icon:'📡', width:W, height:H, alias:['超声波','测距','hc-sr04','sr04'], pins:[
+      P.left('vcc','VCC','power',0,4), P.left('trig','TRIG','digital',1,4),
+      P.left('echo','ECHO','digital',2,4), P.left('gnd','GND','ground',3,4)
+    ]}); }
+    /* LCD1602 I2C：VCC/GND/SDA/SCL（右侧，width=120） */
+    { const W=120, H=60, P=makePins(W,H);
+    comps.push({ type:'lcd1602', name:'LCD 1602 I2C', icon:'🖥️', width:W, height:H, alias:['lcd','1602','显示屏','液晶'], pins:[
+      P.right('vcc','VCC','power',0,4), P.right('gnd','GND','ground',1,4),
+      P.right('sda','SDA','i2c',2,4), P.right('scl','SCL','i2c',3,4)
+    ]}); }
+    /* DHT11：VCC/DATA/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'dht11', name:'温湿度 DHT11', icon:'🌡️', width:W, height:H, alias:['温湿度','dht11','dht','温度','湿度'], pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','DATA','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+    /* 继电器：VCC/IN/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'relay', name:'继电器', icon:'🔀', width:W, height:H, alias:['relay','继电'], pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','IN','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+    /* 电位器：VCC/SIG(模拟)/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'potentiometer', name:'电位器', icon:'🎚️', width:W, height:H, alias:['电位器','旋钮','potentiometer'], pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','SIG','analog',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+    /* 光敏电阻：VCC/SIG(模拟)/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'photoresistor', name:'光敏电阻', icon:'🌅', width:W, height:H, alias:['光敏','光线','photoresistor','ldr'], pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','SIG','analog',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+    /* RGB LED：R/G/B/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'rgb_led', name:'RGB LED', icon:'🌈', width:W, height:H, alias:['rgb','彩色灯'], pins:[
+      P.left('r','R','digital',0,4), P.left('g','G','digital',1,4),
+      P.left('b','B','digital',2,4), P.left('gnd','GND','ground',3,4)
+    ]}); }
+    /* 直流电机：IN1/IN2（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'motor', name:'直流电机', icon:'🔄', width:W, height:H, alias:['电机','马达','motor'], pins:[
+      P.left('in1','IN1','digital',0,2), P.left('in2','IN2','digital',1,2)
+    ]}); }
+    /* 红外接收：VCC/OUT/GND（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'ir', name:'红外接收', icon:'📶', width:W, height:H, alias:['红外','ir'], pins:[
+      P.left('vcc','VCC','power',0,3), P.left('sig','OUT','digital',1,3), P.left('gnd','GND','ground',2,3)
+    ]}); }
+    /* OLED：VCC/GND/SCL/SDA（右侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'oled', name:'OLED 0.96"', icon:'📱', width:W, height:H, alias:['oled','显示屏'], pins:[
+      P.right('vcc','VCC','power',0,4), P.right('gnd','GND','ground',1,4),
+      P.right('scl','SCL','i2c',2,4), P.right('sda','SDA','i2c',3,4)
+    ]}); }
+    /* 摇杆：GND/VCC/VRx/VRy/SW（左侧） */
+    { const W=80, H=55, P=makePins(W,H);
+    comps.push({ type:'joystick', name:'摇杆模块', icon:'🎮', width:W, height:H, alias:['摇杆','joystick'], pins:[
+      P.left('gnd','GND','ground',0,5), P.left('vcc','VCC','power',1,5),
+      P.left('vrx','VRx','analog',2,5), P.left('vry','VRy','analog',3,5), P.left('sw','SW','digital',4,5)
+    ]}); }
+    /* 步进电机 ULN2003：IN1-IN4/VCC/GND（左侧，width=110） */
+    { const W=110, H=55, P=makePins(W,H);
+    comps.push({ type:'stepper', name:'步进电机 ULN2003', icon:'⚙️', width:W, height:H, alias:['步进','stepper'], pins:[
+      P.left('in1','IN1','digital',0,6), P.left('in2','IN2','digital',1,6),
+      P.left('in3','IN3','digital',2,6), P.left('in4','IN4','digital',3,6),
+      P.left('vcc','VCC','power',4,6), P.left('gnd','GND','ground',5,6)
+    ]}); }
+    return comps;
+  }
+}
+window.HardwareLibrary = HardwareLibrary;
+
+/* ============================================================
+ * 5. CanvasEngine - SVG 无限画布引擎
+ *   - 右键/中键平移、空白滚轮缩放、网格+标尺、吸附对齐
+ *   - 元件/开发板渲染、拖拽移动、选中、删除
+ *   - 元件单独滚轮缩放（0.3x~3x），通过 stopPropagation 隔离画布缩放
+ * ============================================================ */
+class CanvasEngine {
+  constructor(svg, opts = {}) {
+    this.svg = svg;
+    this.snapEnabled = opts.snapEnabled !== false;
+    this.snap = 10;                          /* 吸附网格大小 */
+    this.scale = 1;
+    this.tx = 0; this.ty = 0;                /* 画布平移偏移 */
+    this.boards = [];
+    this.components = [];
+    this.selected = null;                    /* { kind:'board'|'comp', id } */
+    this.onSelectChange = null;              /* 选中变化回调 */
+    this.onSceneChange = null;               /* 元素增删/移动回调 */
+
+    /* SVG 命名空间辅助 */
+    this._NS = 'http://www.w3.org/2000/svg';
+
+    /* 渲染层（顺序：背景网格 → 连线层 → 元件层 → 标尺层） */
+    this._initDefs();
+    this.bgLayer     = this._mkGroup('bg-layer');
+    this.wireLayer   = this._mkGroup('wire-layer');
+    this.objectLayer = this._mkGroup('object-layer');
+    this.rulerLayer  = this._mkGroup('ruler-layer');
+
+    /* 视口根：所有内容都挂在 viewport 下，统一 transform */
+    this.viewport = this._mkGroup('viewport');
+    this.svg.appendChild(this.viewport);
+    [this.bgLayer, this.wireLayer, this.objectLayer].forEach(g => this.viewport.appendChild(g));
+    this.svg.appendChild(this.rulerLayer);   /* 标尺固定在屏幕坐标 */
+
+    this._bindCanvasInteraction();
+    this._renderGrid();
+    this._renderRulers();
+    this._applyTransform();
+  }
+
+  /* ============ SVG 工具 ============ */
+  _el(tag, attrs = {}) {
+    const e = document.createElementNS(this._NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  _mkGroup(id) { return this._el('g', { id }); }
+  _initDefs() {
+    const defs = this._el('defs');
+    defs.innerHTML = `
+      <pattern id="grid-minor" width="10" height="10" patternUnits="userSpaceOnUse">
+        <path d="M 10 0 L 0 0 0 10" fill="none" stroke="var(--grid-line)" stroke-width="0.5"/>
+      </pattern>
+      <pattern id="grid-major" width="100" height="100" patternUnits="userSpaceOnUse">
+        <rect width="100" height="100" fill="url(#grid-minor)"/>
+        <path d="M 100 0 L 0 0 0 100" fill="none" stroke="var(--grid-line)" stroke-width="1.2"/>
+      </pattern>`;
+    this.svg.appendChild(defs);
+  }
+
+  /* ============ 画布平移/缩放交互 ============ */
+  _bindCanvasInteraction() {
+    let panning = false, startPt = null, startTx = 0, startTy = 0;
+
+    /* 右键/中键平移 */
+    this.svg.addEventListener('mousedown', (e) => {
+      /* 仅在空白处触发画布平移；元件 mousedown 内部会 stopPropagation */
+      if (e.target === this.svg || e.target === this.bgLayer ||
+          e.target.tagName === 'rect' && e.target.getAttribute('fill') === 'url(#grid-major)') {
+        if (e.button === 1 || e.button === 2) {
+          panning = true;
+          startPt = { x: e.clientX, y: e.clientY };
+          startTx = this.tx; startTy = this.ty;
+          e.preventDefault();
+        } else if (e.button === 0) {
+          /* 左键空白：取消选中 */
+          this._setSelected(null);
+        }
+      }
+    });
+    this.svg.addEventListener('mousemove', (e) => {
+      if (!panning) return;
+      this.tx = startTx + (e.clientX - startPt.x);
+      this.ty = startTy + (e.clientY - startPt.y);
+      this._applyTransform();
+      this._renderRulers();
+      this._updateCoord(e);
+    });
+    window.addEventListener('mouseup', () => { panning = false; });
+    this.svg.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    /* 空白滚轮：缩放整个画布 */
+    this.svg.addEventListener('wheel', (e) => {
+      /* 元件 g 已 stopPropagation，这里只处理画布缩放 */
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 0.9 : 1.1;
+      const newScale = Math.max(0.2, Math.min(5, this.scale * factor));
+      /* 以鼠标为中心缩放 */
+      const rect = this.svg.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const wx = (mx - this.tx) / this.scale;
+      const wy = (my - this.ty) / this.scale;
+      this.scale = newScale;
+      this.tx = mx - wx * newScale;
+      this.ty = my - wy * newScale;
+      this._applyTransform();
+      this._renderGrid();
+      this._renderRulers();
+      this._updateStatusScale();
+    }, { passive: false });
+
+    /* 鼠标坐标显示 */
+    this.svg.addEventListener('mousemove', (e) => this._updateCoord(e));
+  }
+
+  _applyTransform() {
+    this.viewport.setAttribute('transform',
+      `translate(${this.tx},${this.ty}) scale(${this.scale})`);
+  }
+
+  /* 屏幕坐标 → 画布世界坐标 */
+  screenToWorld(sx, sy) {
+    return { x: (sx - this.tx) / this.scale, y: (sy - this.ty) / this.scale };
+  }
+
+  _updateCoord(e) {
+    const el = document.getElementById('status-coord');
+    if (!el) return;
+    const rect = this.svg.getBoundingClientRect();
+    const w = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    el.textContent = `${Math.round(w.x)}, ${Math.round(w.y)}`;
+  }
+  _updateStatusScale() {
+    const el = document.getElementById('status-scale');
+    if (el) el.textContent = Math.round(this.scale * 100) + '%';
+  }
+
+  /* ============ 网格背景（视口外，固定覆盖 SVG） ============ */
+  _renderGrid() {
+    /* 网格随画布平移/缩放移动，因此放在 viewport 的 bgLayer 里 */
+    this.bgLayer.innerHTML = '';
+    /* 计算当前可视世界坐标范围 */
+    const rect = this.svg.getBoundingClientRect();
+    const w0 = this.screenToWorld(0, 0);
+    const w1 = this.screenToWorld(rect.width, rect.height);
+    const w = w1.x - w0.x, h = w1.y - w0.y;
+    /* 用大矩形填满可视区域 */
+    const grid = this._el('rect', {
+      x: w0.x - 50, y: w0.y - 50, width: w + 100, height: h + 100,
+      fill: 'url(#grid-major)', 'pointer-events': 'none'
+    });
+    this.bgLayer.appendChild(grid);
+  }
+
+  /* 标尺：屏幕坐标固定，显示世界坐标刻度 */
+  _renderRulers() {
+    this.rulerLayer.innerHTML = '';
+    const rect = this.svg.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    const step = this.scale < 0.5 ? 100 : (this.scale < 1 ? 50 : 10);
+    const w0 = this.screenToWorld(0, 0);
+    const w1 = this.screenToWorld(W, H);
+    /* 顶部 X 标尺 */
+    const topBar = this._el('rect', { x:0, y:0, width:W, height:18, fill:'rgba(0,0,0,0.25)','pointer-events':'none' });
+    this.rulerLayer.appendChild(topBar);
+    /* 左侧 Y 标尺 */
+    const leftBar = this._el('rect', { x:0, y:0, width:18, height:H, fill:'rgba(0,0,0,0.25)','pointer-events':'none' });
+    this.rulerLayer.appendChild(leftBar);
+    const start = Math.floor(w0.x / step) * step;
+    for (let x = start; x < w1.x; x += step) {
+      const sx = x * this.scale + this.tx;
+      if (sx < 18 || sx > W) continue;
+      const tick = this._el('line', { x1:sx, y1:0, x2:sx, y2:18, stroke:'var(--ruler-text)', 'stroke-width':1 });
+      this.rulerLayer.appendChild(tick);
+      const t = this._el('text', { x:sx+2, y:14, fill:'var(--ruler-text)', 'font-size':9, 'font-family':'monospace' });
+      t.textContent = x;
+      this.rulerLayer.appendChild(t);
+    }
+    const starty = Math.floor(w0.y / step) * step;
+    for (let y = starty; y < w1.y; y += step) {
+      const sy = y * this.scale + this.ty;
+      if (sy < 18 || sy > H) continue;
+      const tick = this._el('line', { x1:0, y1:sy, x2:18, y2:sy, stroke:'var(--ruler-text)', 'stroke-width':1 });
+      this.rulerLayer.appendChild(tick);
+      const t = this._el('text', { x:2, y:sy+9, fill:'var(--ruler-text)', 'font-size':9, 'font-family':'monospace' });
+      t.textContent = y;
+      this.rulerLayer.appendChild(t);
+    }
+  }
+
+  /* ============ 吸附 ============ */
+  _snapVal(v) { return this.snapEnabled ? Math.round(v / this.snap) * this.snap : v; }
+  setSnap(on) { this.snapEnabled = !!on; }
+
+  /* ============ 重置视图 ============ */
+  fitView() {
+    const all = [...this.boards, ...this.components];
+    if (!all.length) {
+      this.scale = 1; this.tx = 0; this.ty = 0;
+    } else {
+      let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
+      all.forEach(o => {
+        const s = o._scale || 1;
+        const w = (o.width||80) * s, h = (o.height||55) * s;
+        minX = Math.min(minX, o.x); minY = Math.min(minY, o.y);
+        maxX = Math.max(maxX, o.x + w); maxY = Math.max(maxY, o.y + h);
+      });
+      const pad = 60;
+      const rect = this.svg.getBoundingClientRect();
+      const cw = rect.width, ch = rect.height;
+      const bw = (maxX - minX) + pad*2, bh = (maxY - minY) + pad*2;
+      this.scale = Math.min(cw / bw, ch / bh, 2);
+      this.scale = Math.max(0.2, this.scale);
+      this.tx = (cw - (maxX - minX) * this.scale) / 2 - minX * this.scale;
+      this.ty = (ch - (maxY - minY) * this.scale) / 2 - minY * this.scale;
+    }
+    this._applyTransform();
+    this._renderGrid();
+    this._renderRulers();
+    this._updateStatusScale();
+  }
+
+  /* ============ 开发板渲染 ============ */
+  addBoard(board) {
+    const b = { ...board, id: board.id || this.storage_uid('board'), _scale: 1, _dom: null };
+    this.boards.push(b);
+    this._renderBoard(b);
+    this._notifyScene();
+    return b;
+  }
+  _renderBoard(b) {
+    const g = this._el('g', { class:'hw-board', 'data-id': b.id });
+    b._dom = g;
+    const body = this._el('rect', {
+      class:'hw-board-body', x:0, y:0, width:b.width, height:b.height, rx:12
+    });
+    g.appendChild(body);
+    const label = this._el('text', { class:'hw-board-label', x:b.width/2, y:28 });
+    label.textContent = b.name;
+    g.appendChild(label);
+    if (b.subtitle) {
+      const sub = this._el('text', { class:'hw-board-sub', x:b.width/2, y:46 });
+      sub.textContent = b.subtitle;
+      g.appendChild(sub);
+    }
+    /* 引脚 */
+    (b.pins || []).forEach(p => this._renderPin(g, b, p));
+    g.setAttribute('transform', `translate(${b.x},${b.y}) scale(${b._scale||1})`);
+    this._bindObjectInteraction(g, b);
+    this.objectLayer.appendChild(g);
+  }
+
+  /* ============ 元件渲染 ============ */
+  addComponent(comp) {
+    const c = { ...comp, id: comp.id || this.storage_uid('comp'),
+      pins: (comp.pins||[]).map(p => ({...p})),
+      _scale: 1, _dom: null };
+    this.components.push(c);
+    this._renderComponent(c);
+    this._notifyScene();
+    return c;
+  }
+  _renderComponent(c) {
+    const g = this._el('g', { class:'hw-component', 'data-id': c.id });
+    c._dom = g;
+    const body = this._el('rect', {
+      class:'hw-comp-body', x:0, y:0, width:c.width, height:c.height, rx:8
+    });
+    g.appendChild(body);
+    /* 图标 + 名称 */
+    const label = this._el('text', { class:'hw-comp-label', x:c.width/2, y:c.height/2 });
+    label.textContent = (c.icon ? c.icon + ' ' : '') + c.name;
+    g.appendChild(label);
+    /* 引脚 */
+    (c.pins || []).forEach(p => this._renderPin(g, c, p));
+    g.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c._scale||1})`);
+    this._bindObjectInteraction(g, c);
+    this.objectLayer.appendChild(g);
+  }
+
+  /* 引脚渲染（圆点 + 名称） */
+  _renderPin(parentG, obj, pin) {
+    const pg = this._el('g', { class:'hw-pin-group', 'data-pin-id': pin.id, 'data-obj-id': obj.id });
+    const dot = this._el('circle', {
+      class:`hw-pin pin-type-${pin.type}`, cx:pin.x, cy:pin.y, r:4,
+      'data-obj-id': obj.id, 'data-pin-id': pin.id
+    });
+    pg.appendChild(dot);
+    /* 引脚名称：根据 side 决定锚点 */
+    const anchor = pin.side === 'left' ? 'start' : (pin.side === 'right' ? 'end' : 'middle');
+    const lx = pin.side === 'left' ? pin.x - 6 : (pin.side === 'right' ? pin.x + 6 : pin.x);
+    const label = this._el('text', { class:'hw-pin-label', x:lx, y:pin.y+3, 'text-anchor':anchor });
+    label.textContent = pin.name;
+    pg.appendChild(label);
+    parentG.appendChild(pg);
+  }
+
+  /* 元件/开发板交互：选中、拖拽移动、单独滚轮缩放 */
+  _bindObjectInteraction(g, obj) {
+    let dragging = false, startMouse = null, startPos = null;
+    /* 元件滚轮缩放：阻止冒泡，避免触发画布缩放 */
+    g.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const factor = e.deltaY > 0 ? 0.9 : 1.1;
+      const ns = Math.max(0.3, Math.min(3, (obj._scale || 1) * factor));
+      obj._scale = ns;
+      g.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${ns})`);
+      this._notifyScene();   /* 通知 ConnectionTool 重绘连线 */
+    }, { passive: false });
+
+    g.addEventListener('mousedown', (e) => {
+      /* 点击引脚则交由 ConnectionTool 处理（事件冒泡到 svg 之前先处理） */
+      if (e.target.classList && e.target.classList.contains('hw-pin')) return;
+      e.stopPropagation();
+      if (e.button !== 0) return;
+      dragging = true;
+      const rect = this.svg.getBoundingClientRect();
+      startMouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      startPos = { x: obj.x, y: obj.y };
+      this._setSelected({ kind: obj.width > 150 ? 'board' : 'comp', id: obj.id });
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const rect = this.svg.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const dx = (mx - startMouse.x) / this.scale;
+      const dy = (my - startMouse.y) / this.scale;
+      obj.x = this._snapVal(startPos.x + dx);
+      obj.y = this._snapVal(startPos.y + dy);
+      g.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${obj._scale||1})`);
+      this._notifyScene();
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+  }
+
+  /* ============ 选中管理 ============ */
+  _setSelected(sel) {
+    /* 清除旧高亮 */
+    this.svg.querySelectorAll('.hw-component.selected, .hw-board.selected')
+      .forEach(el => el.classList.remove('selected'));
+    this.selected = sel;
+    if (sel) {
+      const obj = this.findObject(sel.id);
+      if (obj && obj._dom) obj._dom.classList.add('selected');
+    }
+    if (this.onSelectChange) this.onSelectChange(sel);
+  }
+
+  findObject(id) {
+    return this.boards.find(o => o.id === id) || this.components.find(o => o.id === id);
+  }
+
+  /* 删除选中 */
+  deleteSelected() {
+    if (!this.selected) return false;
+    const { id } = this.selected;
+    const bIdx = this.boards.findIndex(o => o.id === id);
+    if (bIdx >= 0) {
+      const b = this.boards[bIdx];
+      if (b._dom) b._dom.remove();
+      this.boards.splice(bIdx, 1);
+    } else {
+      const cIdx = this.components.findIndex(o => o.id === id);
+      if (cIdx >= 0) {
+        const c = this.components[cIdx];
+        if (c._dom) c._dom.remove();
+        this.components.splice(cIdx, 1);
+      }
+    }
+    this._setSelected(null);
+    this._notifyScene();
+    return true;
+  }
+
+  /* 按 id 删除（连线和元件都会用到） */
+  removeObject(id) {
+    const o = this.findObject(id);
+    if (!o) return;
+    if (o._dom) o._dom.remove();
+    this.boards = this.boards.filter(b => b.id !== id);
+    this.components = this.components.filter(c => c.id !== id);
+    if (this.selected && this.selected.id === id) this._setSelected(null);
+    this._notifyScene();
+  }
+
+  /* 重绘所有对象（用于主题切换/库更新） */
+  rerenderAll() {
+    this.objectLayer.innerHTML = '';
+    [...this.boards, ...this.components].forEach(o => {
+      if (o.width > 150) this._renderBoard(o); else this._renderComponent(o);
+    });
+    this._notifyScene();
+  }
+
+  _notifyScene() {
+    if (this.onSceneChange) this.onSceneChange();
+    if (this._gridTimer) return;
+    this._gridTimer = setTimeout(() => { this._gridTimer = null; this._renderGrid(); }, 100);
+  }
+
+  storage_uid(prefix) {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+  }
+}
+window.CanvasEngine = CanvasEngine;
+
+/* ============================================================
+ * 6. ConnectionTool - 连线工具
+ *   - 点击引脚 → 进入连线态 → 点击另一引脚完成
+ *   - 自动校验电气规则：违规连线红色闪烁
+ *   - 考虑元件缩放计算引脚全局坐标
+ * ============================================================ */
+class ConnectionTool {
+  constructor(engine, storage) {
+    this.engine = engine;
+    this.storage = storage;
+    this.wires = [];                          /* { id, from:{objId,pinId}, to:{objId,pinId}, type, valid } */
+    this.pendingPin = null;                   /* 待连接的起始引脚 */
+    this._tempLine = null;
+    this._bindPinClick();
+    /* 场景变化时重绘连线 */
+    engine.onSceneChange = () => this._redrawAll();
+  }
+
+  _bindPinClick() {
+    this.engine.svg.addEventListener('click', (e) => {
+      const dot = e.target.closest('.hw-pin');
+      if (!dot) {
+        /* 点击空白取消待连状态 */
+        if (this.pendingPin) this._cancelPending();
+        return;
+      }
+      const objId = dot.getAttribute('data-obj-id');
+      const pinId = dot.getAttribute('data-pin-id');
+      this._onPinClick(objId, pinId);
+    });
+    /* 鼠标移动时绘制临时连线 */
+    this.engine.svg.addEventListener('mousemove', (e) => {
+      if (!this.pendingPin) return;
+      const rect = this.engine.svg.getBoundingClientRect();
+      const w = this.engine.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      this._drawTemp(w.x, w.y);
+    });
+  }
+
+  _onPinClick(objId, pinId) {
+    const obj = this.engine.findObject(objId);
+    if (!obj) return;
+    const pin = (obj.pins || []).find(p => p.id === pinId);
+    if (!pin) return;
+    if (!this.pendingPin) {
+      /* 第一次点击：记录起始 */
+      this.pendingPin = { objId, pinId, obj, pin };
+      globalUtils.info('已选择起始引脚，点击目标引脚完成连线');
+    } else {
+      /* 第二次点击：完成连线 */
+      if (this.pendingPin.objId === objId && this.pendingPin.pinId === pinId) {
+        this._cancelPending(); return;
+      }
+      const r = this.storage.validateConnection(this.pendingPin.pin, pin);
+      const wire = {
+        id: 'wire_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+        from: { objId: this.pendingPin.objId, pinId: this.pendingPin.pinId },
+        to:   { objId, pinId },
+        type: pin.type, valid: r.allowed, reason: r.reason
+      };
+      this.wires.push(wire);
+      this._drawWire(wire);
+      if (r.allowed) globalUtils.success('连线成功：' + r.reason);
+      else globalUtils.error('违规连线：' + r.reason);
+      this._cancelPending();
+      this._updateViolationStatus();
+    }
+  }
+
+  _cancelPending() {
+    this.pendingPin = null;
+    if (this._tempLine) { this._tempLine.remove(); this._tempLine = null; }
+  }
+  _drawTemp(wx, wy) {
+    if (this._tempLine) this._tempLine.remove();
+    const p = this._pinGlobalPos(this.pendingPin.obj, this.pendingPin.pin);
+    this._tempLine = this.engine._el('path', {
+      d: this._path(p.x, p.y, wx, wy),
+      class:'hw-wire ai', stroke:'var(--wire-ai)', 'stroke-dasharray':'4 3',
+      'pointer-events':'none'
+    });
+    this.engine.wireLayer.appendChild(this._tempLine);
+  }
+
+  /* 计算引脚全局坐标（考虑元件缩放） */
+  _pinGlobalPos(obj, pin) {
+    const s = obj._scale || 1;
+    return { x: obj.x + pin.x * s, y: obj.y + pin.y * s };
+  }
+
+  /* 直角折线路径 */
+  _path(x1, y1, x2, y2) {
+    const mx = (x1 + x2) / 2;
+    return `M ${x1} ${y1} L ${mx} ${y1} L ${mx} ${y2} L ${x2} ${y2}`;
+  }
+
+  _drawWire(w) {
+    const fo = this.engine.findObject(w.from.objId);
+    const to = this.engine.findObject(w.to.objId);
+    if (!fo || !to) return;
+    const fp = (fo.pins||[]).find(p => p.id === w.from.pinId);
+    const tp = (to.pins||[]).find(p => p.id === w.to.pinId);
+    if (!fp || !tp) return;
+    const a = this._pinGlobalPos(fo, fp), b = this._pinGlobalPos(to, tp);
+    const path = this.engine._el('path', {
+      id: w.id, class:'hw-wire' + (w.valid ? '' : ' violation'),
+      d: this._path(a.x, a.y, b.x, b.y),
+      stroke: this._wireColor(w.type, w.valid)
+    });
+    path.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm('删除该连线？')) this.removeWire(w.id);
+    });
+    /* 替换已有同 id 连线 */
+    const old = this.engine.wireLayer.querySelector('#' + w.id);
+    if (old) old.remove();
+    this.engine.wireLayer.appendChild(path);
+  }
+
+  _wireColor(type, valid) {
+    if (!valid) return 'var(--wire-violation)';
+    const m = {
+      power:'var(--wire-color-power)', vcc:'var(--wire-color-power)',
+      ground:'var(--wire-color-ground)', gnd:'var(--wire-color-ground)',
+      digital:'var(--wire-color-digital)', signal:'var(--wire-color-digital)',
+      analog:'var(--wire-color-analog)',
+      i2c:'var(--wire-color-i2c)', sda:'var(--wire-color-i2c)', scl:'var(--wire-color-i2c)'
+    };
+    return m[type] || 'var(--wire-normal)';
+  }
+
+  _redrawAll() {
+    this.engine.wireLayer.innerHTML = '';
+    this.wires.forEach(w => this._drawWire(w));
+  }
+  removeWire(id) {
+    this.wires = this.wires.filter(w => w.id !== id);
+    const el = this.engine.wireLayer.querySelector('#' + id);
+    if (el) el.remove();
+    this._updateViolationStatus();
+  }
+  /* 删除某对象关联的所有连线 */
+  removeWiresOf(objId) {
+    this.wires = this.wires.filter(w =>
+      w.from.objId !== objId && w.to.objId !== objId);
+    this._redrawAll();
+    this._updateViolationStatus();
+  }
+  clearAll() {
+    this.wires = [];
+    this.engine.wireLayer.innerHTML = '';
+    this._updateViolationStatus();
+  }
+  _updateViolationStatus() {
+    const el = document.getElementById('status-violation');
+    if (!el) return;
+    const has = this.wires.some(w => !w.valid);
+    el.style.display = has ? '' : 'none';
+  }
+
+  /* 导出连线数据（用于工程存档） */
+  serialize() {
+    return this.wires.map(w => ({
+      from: `${w.from.objId}.${w.from.pinId}`,
+      to:   `${w.to.objId}.${w.to.pinId}`,
+      type: w.type, valid: w.valid
+    }));
+  }
+}
+window.ConnectionTool = ConnectionTool;
+
+/* ============================================================
+ * 7. ComponentTooltip - 元件悬浮弹窗
+ * ============================================================ */
+class ComponentTooltip {
+  constructor(engine) {
+    this.engine = engine;
+    this.tip = null;
+    this._init();
+  }
+  _init() {
+    this.tip = document.createElement('div');
+    this.tip.className = 'comp-tooltip';
+    this.tip.style.cssText = `
+      position:fixed; z-index:1500; pointer-events:none; display:none;
+      background: var(--modal-bg); border:1px solid var(--border);
+      border-radius:6px; padding:8px 10px; font-size:11px; color:var(--text-main);
+      max-width:240px; box-shadow:0 4px 12px rgba(0,0,0,0.4);`;
+    document.body.appendChild(this.tip);
+    this.engine.svg.addEventListener('mouseover', (e) => {
+      const g = e.target.closest('.hw-component, .hw-board');
+      if (!g) { this._hide(); return; }
+      const id = g.getAttribute('data-id');
+      const obj = this.engine.findObject(id);
+      if (obj) this._show(obj, e);
+    });
+    this.engine.svg.addEventListener('mouseout', (e) => {
+      if (!e.target.closest('.hw-component, .hw-board')) this._hide();
+    });
+    this.engine.svg.addEventListener('mousemove', (e) => {
+      if (this.tip.style.display === 'block') {
+        this.tip.style.left = (e.clientX + 14) + 'px';
+        this.tip.style.top = (e.clientY + 14) + 'px';
+      }
+    });
+  }
+  _show(obj, e) {
+    const pins = (obj.pins||[]).length;
+    const scale = (obj._scale||1).toFixed(2);
+    this.tip.innerHTML = `
+      <div style="font-weight:600;color:var(--text-strong);margin-bottom:4px;">
+        ${obj.icon||''} ${obj.name||obj.type}
+      </div>
+      <div style="color:var(--text-dim);">类型：${obj.subtitle||obj.type}</div>
+      <div style="color:var(--text-dim);">引脚数：${pins}</div>
+      <div style="color:var(--text-dim);">缩放：${scale}x</div>
+      <div style="color:var(--text-dim);">坐标：${Math.round(obj.x)}, ${Math.round(obj.y)}</div>`;
+    this.tip.style.display = 'block';
+    this.tip.style.left = (e.clientX + 14) + 'px';
+    this.tip.style.top = (e.clientY + 14) + 'px';
+  }
+  _hide() { this.tip.style.display = 'none'; }
+}
+window.ComponentTooltip = ComponentTooltip;
+
+/* ============================================================
+ * 8. AIConfig - 多套 AI 服务配置管理（LocalStorage）
+ *   - 支持多套配置，API Key + 模型组合必须唯一
+ *   - 表单校验：URL格式 / 温度(0-1) / maxTokens≥100
+ *   - 默认配置未配置时所有 AI 功能不可用
+ * ============================================================ */
+class AIConfig {
+  constructor() {
+    this.STORAGE_KEY = 'hw_ai_configs_v2';
+    this.ACTIVE_KEY  = 'hw_ai_active_v2';
+    this.configs = this._load();
+    this.activeId = safeStorage.getItem(this.ACTIVE_KEY) || null;
+  }
+  _load() {
+    try { return JSON.parse(safeStorage.getItem(this.STORAGE_KEY)) || []; }
+    catch (e) { return []; }
+  }
+  _persist() {
+    safeStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.configs));
+    if (this.activeId) safeStorage.setItem(this.ACTIVE_KEY, this.activeId);
+    else safeStorage.removeItem(this.ACTIVE_KEY);
+  }
+
+  /* 表单校验：URL格式、温度、maxTokens */
+  validate(cfg) {
+    const errs = [];
+    if (!cfg.name || !cfg.name.trim()) errs.push('配置名称不能为空');
+    if (!cfg.baseUrl || !/^https?:\/\/.+/.test(cfg.baseUrl)) errs.push('Base URL 必须是 http(s):// 开头');
+    if (!cfg.apiKey || !cfg.apiKey.trim()) errs.push('API Key 不能为空');
+    if (cfg.temperature === undefined || cfg.temperature === null ||
+        isNaN(cfg.temperature) || cfg.temperature < 0 || cfg.temperature > 1)
+      errs.push('温度必须在 0~1 范围');
+    if (!cfg.maxTokens || isNaN(cfg.maxTokens) || cfg.maxTokens < 100)
+      errs.push('maxTokens 必须 ≥ 100');
+    if (!cfg.models || !cfg.models.length) errs.push('至少配置一个模型');
+    if (!cfg.models || cfg.models.some(m => !m || !m.trim())) errs.push('模型名不能为空');
+    return { valid: !errs.length, errors: errs };
+  }
+
+  /* 唯一性校验：name + apiKey + 模型组合不重复 */
+  isDuplicate(cfg, excludeId = null) {
+    return this.configs.some(c =>
+      c.id !== excludeId &&
+      c.name === cfg.name &&
+      c.apiKey === cfg.apiKey &&
+      JSON.stringify(c.models) === JSON.stringify(cfg.models));
+  }
+
+  /* 保存或更新配置 */
+  save(cfg) {
+    const v = this.validate(cfg);
+    if (!v.valid) return { ok:false, errors:v.errors };
+    if (this.isDuplicate(cfg, cfg.id)) return { ok:false, errors:['配置名称 + Key + 模型组合已存在'] };
+    if (cfg.id) {
+      const i = this.configs.findIndex(c => c.id === cfg.id);
+      if (i >= 0) this.configs[i] = cfg; else this.configs.push(cfg);
+    } else {
+      cfg.id = 'cfg_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+      this.configs.push(cfg);
+    }
+    /* 首次保存自动激活 */
+    if (!this.activeId) this.activeId = cfg.id;
+    this._persist();
+    return { ok:true, id:cfg.id };
+  }
+
+  remove(id) {
+    this.configs = this.configs.filter(c => c.id !== id);
+    if (this.activeId === id) this.activeId = this.configs[0]?.id || null;
+    this._persist();
+  }
+  setActive(id) { this.activeId = id; this._persist(); }
+  getActive() { return this.configs.find(c => c.id === this.activeId) || null; }
+  list() { return this.configs.slice(); }
+
+  /* 是否已配置可用 */
+  isConfigured() {
+    const a = this.getActive();
+    return !!(a && a.baseUrl && a.apiKey && a.models && a.models.length);
+  }
+}
+window.AIConfig = AIConfig;
+
+/* ============================================================
+ * 9. AIAdapter - 统一 AI 适配器（5 场景，标准 I/O JSON）
+ *   场景：intent(意图识别) | wire(自动接线) | code(代码生成)
+ *        | errorCheck(逆向错误检测) | generate(自然语言生成工程)
+ *   所有 AI 能力统一通过此适配层调用外部大模型
+ * ============================================================ */
+class AIAdapter {
+  constructor(config) {
+    this.config = config;
+    /* 5 场景系统提示词，标准输入输出 JSON 结构 */
+    this.SCENARIOS = {
+      intent: {
+        desc: '意图识别',
+        system: '你是硬件接线意图识别助手。根据用户自然语言识别：所需开发板类型、所需元件列表、连接关系意图。只输出 JSON。',
+        schema: { board:'string', components:[{type:'string',count:'number'}], intent:'string' }
+      },
+      wire: {
+        desc: '自动接线',
+        system: '你是硬件接线专家。根据开发板、元件列表、用户意图，生成合规的引脚连接方案。只输出 JSON。',
+        schema: { wires:[{from:'boardPin',to:'compPin',type:'string',reason:'string'}] }
+      },
+      code: {
+        desc: '代码生成',
+        system: '你是嵌入式代码生成助手。根据开发板类型和接线方案生成可运行代码。只输出 JSON。',
+        schema: { code:'string', explain:'string' }
+      },
+      errorCheck: {
+        desc: '逆向错误检测',
+        system: '你是硬件接线审查专家。检查给定接线方案中的电气冲突、引脚冲突、电源问题。只输出 JSON。',
+        schema: { issues:[{level:'error|warning',pin:'string',reason:'string',fix:'string'}], summary:'string' }
+      },
+      generate: {
+        desc: '自然语言生成工程',
+        system: '你是硬件工程生成助手。根据自然语言需求一次性生成完整工程（开发板、元件、连线、代码）。只输出 JSON。',
+        schema: {
+          board:'string',
+          components:[{type:'string',name:'string',count:'number'}],
+          wires:[{from:'string',to:'string',type:'string'}],
+          code:'string', explain:'string'
+        }
+      }
+    };
+  }
+
+  /* 统一调用入口 */
+  async invoke(scenario, userInput, context = {}) {
+    if (!this.SCENARIOS[scenario]) throw new Error('未知场景：' + scenario);
+    const cfg = this.config.getActive();
+    if (!cfg) throw new Error('未配置 AI 服务');
+    const sc = this.SCENARIOS[scenario];
+    const messages = [
+      { role:'system', content: `${sc.system}\n\n输出 JSON Schema：\n${JSON.stringify(sc.schema, null, 2)}` },
+      { role:'user', content: this._buildUserPrompt(scenario, userInput, context) }
+    ];
+    const body = {
+      model: cfg.models[0],
+      messages,
+      temperature: cfg.temperature ?? 0.3,
+      max_tokens: cfg.maxTokens || 1024,
+      stream: false
+    };
+    const resp = await fetch(cfg.baseUrl.replace(/\/+$/,'') + '/chat/completions', {
+      method:'POST',
+      headers: {
+        'Content-Type':'application/json',
+        'Authorization': `Bearer ${cfg.apiKey}`
+      },
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) {
+      const t = await resp.text().catch(() => '');
+      throw new Error(`AI 服务响应 ${resp.status}: ${t.slice(0,200)}`);
+    }
+    const data = await resp.json();
+    const content = data.choices?.[0]?.message?.content || '';
+    return this._parseJSON(content);
+  }
+
+  /* 构造场景化用户提示词 */
+  _buildUserPrompt(scenario, input, ctx) {
+    const parts = [`【用户需求】${input}`];
+    if (ctx.board) parts.push(`【开发板】${ctx.board}`);
+    if (ctx.components) parts.push(`【元件列表】${JSON.stringify(ctx.components)}`);
+    if (ctx.wires) parts.push(`【现有连线】${JSON.stringify(ctx.wires)}`);
+    if (ctx.platform) parts.push(`【平台】${ctx.platform}`);
+    parts.push('请严格按 Schema 输出纯 JSON，不要包含 markdown 代码块标记。');
+    return parts.join('\n');
+  }
+
+  /* 从模型输出中解析 JSON（兼容代码块包裹） */
+  _parseJSON(text) {
+    if (!text) throw new Error('AI 返回为空');
+    let t = text.trim();
+    /* 去除 markdown 代码块 */
+    const m = t.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (m) t = m[1].trim();
+    /* 截取首个 { 到末尾 } */
+    const s = t.indexOf('{'), e = t.lastIndexOf('}');
+    if (s >= 0 && e > s) t = t.slice(s, e+1);
+    try { return JSON.parse(t); }
+    catch (err) { throw new Error('AI 输出 JSON 解析失败：' + t.slice(0,200)); }
+  }
+
+  /* 测试模型连通性（配置弹窗用） */
+  async testConnection(cfg, model) {
+    const body = {
+      model,
+      messages: [{ role:'user', content:'ping' }],
+      max_tokens: 8, stream:false
+    };
+    const resp = await fetch(cfg.baseUrl.replace(/\/+$/,'') + '/chat/completions', {
+      method:'POST',
+      headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${cfg.apiKey}` },
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return true;
+  }
+}
+window.AIAdapter = AIAdapter;
+
+/* ============================================================
+ * 10. AIStatusUI - 顶部 AI 状态标签
+ * ============================================================ */
+class AIStatusUI {
+  constructor(config) {
+    this.config = config;
+    this.tag = document.getElementById('ai-status-tag');
+    this.text = document.getElementById('ai-status-text');
+    this.refresh();
+    /* 点击标签跳到配置弹窗 */
+    if (this.tag) {
+      this.tag.addEventListener('click', () => {
+        const m = document.getElementById('ai-config-modal');
+        if (m) m.classList.add('show');
+      });
+    }
+  }
+  refresh() {
+    if (!this.tag || !this.text) return;
+    const a = this.config.getActive();
+    if (a) {
+      this.tag.classList.remove('unconfigured');
+      this.tag.classList.add('configured');
+      this.text.textContent = `已配置：${a.name} · ${a.models[0]}`;
+    } else {
+      this.tag.classList.add('unconfigured');
+      this.tag.classList.remove('configured');
+      this.text.textContent = '未配置 AI';
+    }
+  }
+}
+window.AIStatusUI = AIStatusUI;
+
+/* ============================================================
+ * 11. LocalProjectLibrary - 本地草稿库 + 模板收藏
+ *   - 分类（实验文件夹）管理：增删改
+ *   - 工程草稿：保存/加载/删除/导出
+ *   - 模板收藏：将工程另存为模板，可复用
+ *   - 批量导入导出（统一 { type, version, timestamp, data } 结构）
+ * ============================================================ */
+class LocalProjectLibrary {
+  constructor() {
+    this.PROJECT_KEY  = 'hw_local_projects_v2';
+    this.CAT_KEY      = 'hw_local_categories_v2';
+    this.TEMPLATE_KEY = 'hw_local_templates_v2';
+    this.projects   = this._load(this.PROJECT_KEY, []);
+    this.categories = this._load(this.CAT_KEY, ['默认','LED 实验','传感器','电机控制','综合项目']);
+    this.templates  = this._load(this.TEMPLATE_KEY, []);
+  }
+  _load(key, def) {
+    try { const v = JSON.parse(safeStorage.getItem(key)); return v || def; }
+    catch (e) { return def; }
+  }
+  _persist(key, data) { safeStorage.setItem(key, JSON.stringify(data)); }
+
+  /* ============ 分类管理 ============ */
+  addCategory(name) {
+    name = (name||'').trim();
+    if (!name) return false;
+    if (this.categories.includes(name)) return false;
+    this.categories.push(name);
+    this._persist(this.CAT_KEY, this.categories);
+    return true;
+  }
+  removeCategory(name) {
+    /* 删除分类时，其中工程归到「默认」 */
+    this.projects.forEach(p => { if (p.category === name) p.category = '默认'; });
+    this.categories = this.categories.filter(c => c !== name);
+    if (!this.categories.length) this.categories.push('默认');
+    this._persist(this.CAT_KEY, this.categories);
+    this._persist(this.PROJECT_KEY, this.projects);
+  }
+  getCategoryCounts() {
+    const m = {};
+    this.categories.forEach(c => m[c] = 0);
+    this.projects.forEach(p => { m[p.category] = (m[p.category]||0) + 1; });
+    return m;
+  }
+
+  /* ============ 工程存取 ============ */
+  saveProject(project) {
+    /* project: { id?, name, category, timestamp, data } */
+    if (project.id) {
+      const i = this.projects.findIndex(p => p.id === project.id);
+      if (i >= 0) { this.projects[i] = project; }
+      else { this.projects.push(project); }
+    } else {
+      project.id = 'prj_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+      this.projects.push(project);
+    }
+    this._persist(this.PROJECT_KEY, this.projects);
+    return project;
+  }
+  removeProject(id) {
+    this.projects = this.projects.filter(p => p.id !== id);
+    this._persist(this.PROJECT_KEY, this.projects);
+  }
+  getProjectsByCategory(cat) {
+    return this.projects.filter(p => p.category === cat);
+  }
+
+  /* ============ 模板收藏 ============ */
+  saveAsTemplate(project, templateName) {
+    const tpl = {
+      id: 'tpl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+      name: templateName || project.name,
+      source: project.id,
+      timestamp: new Date().toISOString(),
+      data: JSON.parse(JSON.stringify(project.data))
+    };
+    this.templates.push(tpl);
+    this._persist(this.TEMPLATE_KEY, this.templates);
+    return tpl;
+  }
+  removeTemplate(id) {
+    this.templates = this.templates.filter(t => t.id !== id);
+    this._persist(this.TEMPLATE_KEY, this.templates);
+  }
+  /* 从模板创建新工程 */
+  createFromTemplate(tplId, newName) {
+    const tpl = this.templates.find(t => t.id === tplId);
+    if (!tpl) return null;
+    return {
+      name: newName || (tpl.name + ' 副本'),
+      category: '默认',
+      timestamp: new Date().toISOString(),
+      data: JSON.parse(JSON.stringify(tpl.data))
+    };
+  }
+
+  /* ============ 统一导入导出结构 ============ */
+  exportProject(project) {
+    return {
+      type: 'hw-studio-personal-project',
+      version: '1.0',
+      timestamp: new Date().toISOString(),
+      data: project
+    };
+  }
+  exportAll() {
+    return {
+      type: 'hw-studio-personal-projects-bundle',
+      version: '1.0',
+      timestamp: new Date().toISOString(),
+      data: { projects: this.projects, categories: this.categories, templates: this.templates }
+    };
+  }
+  /* 导入：通过 type 字段识别跨端结构 */
+  importBundle(obj) {
+    if (!obj || !obj.type) return { ok:false, msg:'缺少 type 字段' };
+    if (obj.type === 'hw-studio-personal-project') {
+      this.projects.push(obj.data);
+      this._persist(this.PROJECT_KEY, this.projects);
+      return { ok:true, msg:'导入 1 个工程' };
+    }
+    if (obj.type === 'hw-studio-personal-projects-bundle') {
+      const d = obj.data || {};
+      if (Array.isArray(d.projects)) {
+        this.projects.push(...d.projects);
+      }
+      if (Array.isArray(d.categories)) {
+        d.categories.forEach(c => { if (!this.categories.includes(c)) this.categories.push(c); });
+      }
+      if (Array.isArray(d.templates)) {
+        this.templates.push(...d.templates);
+      }
+      this._persist(this.PROJECT_KEY, this.projects);
+      this._persist(this.CAT_KEY, this.categories);
+      this._persist(this.TEMPLATE_KEY, this.templates);
+      return { ok:true, msg:`导入 ${d.projects?.length||0} 个工程` };
+    }
+    return { ok:false, msg:'不支持的 type：' + obj.type };
+  }
+
+  /* 下载 JSON 文件 */
+  downloadJSON(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename || 'export.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+window.LocalProjectLibrary = LocalProjectLibrary;
+
+/* ============================================================
+ * 12. HardwareCalibrator - 硬件参数校准弹窗（个人版 · 全开权限）
+ *   - 开发板基础信息编辑（名称/型号/厂商/类型/尺寸）
+ *   - 引脚列表增删改（id/名称/类型/侧/坐标/锁定）
+ *   - 外设参数 JSON 编辑区
+ *   - 导入/导出 JSON，保存到 LocalStorage（校准优先级最高）
+ * ============================================================ */
+class HardwareCalibrator {
+  constructor(hwLib, storage) {
+    this.hwLib = hwLib;
+    this.storage = storage;
+    this.body = document.getElementById('calib-body');
+    this.currentType = 'arduino_uno';
+    this.editing = null;     /* 当前编辑的开发板副本 */
+    this._bind();
+  }
+
+  _bind() {
+    /* 底部操作按钮 */
+    document.getElementById('calib-import').addEventListener('click', () => this._importJSON());
+    document.getElementById('calib-export').addEventListener('click', () => this._exportJSON());
+    document.getElementById('calib-save').addEventListener('click', () => this._save());
+    /* 关闭按钮 */
+    document.querySelectorAll('[data-close="calib-modal"]').forEach(b =>
+      b.addEventListener('click', () => document.getElementById('calib-modal').classList.remove('show')));
+  }
+
+  /* 打开弹窗，载入指定开发板的当前定义 */
+  open(type) {
+    this.currentType = type || 'arduino_uno';
+    const def = this.hwLib.getBoard(this.currentType);
+    /* 深拷贝，避免直接修改原对象 */
+    this.editing = JSON.parse(JSON.stringify(def));
+    /* 清除运行时字段 */
+    delete this.editing._dom; delete this.editing._scale;
+    this._render();
+    document.getElementById('calib-modal').classList.add('show');
+  }
+
+  _render() {
+    if (!this.editing) return;
+    const b = this.editing;
+    const PIN_TYPES = ['digital','analog','power','ground','i2c','pwm','signal'];
+    this.body.innerHTML = `
+      <section class="cal-section">
+        <h4>开发板基础信息</h4>
+        <div class="cal-form">
+          <label>类型标识<input id="cal-type" value="${b.type||''}" readonly style="opacity:0.6"/></label>
+          <label>名称<input id="cal-name" value="${b.name||''}"/></label>
+          <label>副标题<input id="cal-sub" value="${b.subtitle||''}"/></label>
+          <label>型号<input id="cal-model" value="${(b.info&&b.info.model)||''}"/></label>
+          <label>宽度<input id="cal-w" type="number" value="${b.width||0}"/></label>
+          <label>高度<input id="cal-h" type="number" value="${b.height||0}"/></label>
+        </div>
+      </section>
+
+      <section class="cal-section">
+        <h4>引脚编辑（${(b.pins||[]).length} 个）</h4>
+        <div class="pin-editor">
+          <div class="pin-row" style="font-weight:600;color:var(--text-dim);border-bottom:1px solid var(--border);">
+            <span>ID</span><span>名称</span><span>类型</span><span>侧</span><span>Y坐标</span><span></span>
+          </div>
+          <div id="pin-rows"></div>
+          <button class="pin-add-btn" id="pin-add">+ 新增引脚</button>
+        </div>
+      </section>
+
+      <section class="cal-section">
+        <h4>外设参数（JSON）</h4>
+        <textarea id="cal-periph" style="width:100%;min-height:120px;font-family:monospace;font-size:11px;
+          background:var(--input-bg);color:var(--input-text);border:1px solid var(--border);border-radius:5px;padding:8px;"
+          placeholder='{"clock":"16MHz","flash":"32KB"}'>${JSON.stringify(b.peripherals||{}, null, 2)}</textarea>
+      </section>`;
+
+    /* 渲染引脚行 */
+    const rowsEl = document.getElementById('pin-rows');
+    (b.pins || []).forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'pin-row';
+      row.innerHTML = `
+        <input value="${p.id}" data-field="id" data-i="${i}"/>
+        <input value="${p.name}" data-field="name" data-i="${i}"/>
+        <select data-field="type" data-i="${i}">
+          ${PIN_TYPES.map(t => `<option value="${t}" ${p.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+        <select data-field="side" data-i="${i}">
+          ${['left','right','top','bottom'].map(s => `<option value="${s}" ${p.side===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <input type="number" value="${p.y||0}" data-field="y" data-i="${i}"/>
+        <button class="pin-del" data-i="${i}" title="删除">×</button>`;
+      rowsEl.appendChild(row);
+    });
+
+    /* 引脚字段变更 */
+    rowsEl.querySelectorAll('input,select').forEach(el => {
+      el.addEventListener('change', () => {
+        const i = +el.dataset.i;
+        const f = el.dataset.field;
+        this.editing.pins[i][f] = f === 'y' ? +el.value : el.value;
+        /* 重新计算 x（基于 side 和宽度） */
+        this._recomputePinX(this.editing.pins[i], this.editing.width);
+      });
+    });
+    /* 删除引脚 */
+    rowsEl.querySelectorAll('.pin-del').forEach(b => {
+      b.addEventListener('click', () => {
+        const i = +b.dataset.i;
+        this.editing.pins.splice(i, 1);
+        this._render();
+      });
+    });
+    /* 新增引脚 */
+    document.getElementById('pin-add').addEventListener('click', () => {
+      const np = { id:'pin_'+Date.now(), name:'NEW', type:'digital', side:'left', x:-4, y:20 };
+      this.editing.pins.push(np);
+      this._render();
+    });
+  }
+
+  /* 根据 side 重算 x 坐标 */
+  _recomputePinX(pin, W) {
+    const OFF = 4;
+    if (pin.side === 'left') pin.x = -OFF;
+    else if (pin.side === 'right') pin.x = W + OFF;
+  }
+
+  _save() {
+    if (!this.editing) return;
+    /* 收集表单值 */
+    this.editing.name = document.getElementById('cal-name').value;
+    this.editing.subtitle = document.getElementById('cal-sub').value;
+    this.editing.width = +document.getElementById('cal-w').value;
+    this.editing.height = +document.getElementById('cal-h').value;
+    if (!this.editing.info) this.editing.info = {};
+    this.editing.info.model = document.getElementById('cal-model').value;
+    /* 解析外设 JSON */
+    try {
+      this.editing.peripherals = JSON.parse(document.getElementById('cal-periph').value || '{}');
+    } catch (e) {
+      globalUtils.error('外设参数 JSON 格式错误，未保存外设');
+      this.editing.peripherals = {};
+    }
+    /* 重新计算所有引脚 x */
+    this.editing.pins.forEach(p => this._recomputePinX(p, this.editing.width));
+    /* 保存到校准库（最高优先级） */
+    this.hwLib.saveCalibration(this.editing.type, JSON.parse(JSON.stringify(this.editing)));
+    globalUtils.success('校准参数已保存（最高优先级）');
+    document.getElementById('calib-modal').classList.remove('show');
+  }
+
+  async _importJSON() {
+    try {
+      const obj = await this.storage.pickJSONFile();
+      if (obj && obj.type && obj.pins) {
+        this.editing = obj;
+        this.currentType = obj.type;
+        this._render();
+        globalUtils.success('已载入 JSON，请点击「保存」生效');
+      } else globalUtils.error('JSON 格式不正确，需包含 type 和 pins');
+    } catch (e) { globalUtils.error(e.message); }
+  }
+
+  _exportJSON() {
+    if (!this.editing) return;
+    const out = {
+      type: 'hw-studio-board-calibration',
+      version: '1.0',
+      timestamp: new Date().toISOString(),
+      data: this.editing
+    };
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${this.editing.type}_calibration.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    globalUtils.success('已导出校准 JSON');
+  }
+}
+window.HardwareCalibrator = HardwareCalibrator;
+
+/* ============================================================
+ * 13. AIEnhancedDebugger - 强化单人 AI 调试
+ *   - 采购清单生成（BOM）
+ *   - 接线说明文档导出
+ *   - 引脚冲突自动修复建议
+ *   - 逆向错误检测（调用 AIAdapter.errorCheck）
+ *   - NL 自然语言生成工程
+ * ============================================================ */
+class AIEnhancedDebugger {
+  constructor(adapter, engine, connTool, hwLib) {
+    this.adapter = adapter;
+    this.engine = engine;
+    this.connTool = connTool;
+    this.hwLib = hwLib;
+  }
+
+  /* 检查 AI 是否可用 */
+  _requireAI() {
+    if (!this.adapter.config.isConfigured()) {
+      globalUtils.error('未配置 AI 服务，请先在「AI配置」中设置');
+      return false;
+    }
+    return true;
+  }
+
+  /* ============ AI 逆向错误检测 ============ */
+  async errorCheck() {
+    if (!this._requireAI()) return;
+    const ctx = this._buildContext();
+    if (!ctx.components.length) { globalUtils.warning('画布上没有元件可检测'); return; }
+    globalUtils.info('AI 正在进行逆向错误检测...');
+    try {
+      const r = await this.adapter.invoke('errorCheck',
+        '检测当前接线方案的电气冲突与引脚冲突', ctx);
+      this._renderAIResult(r, 'errorCheck');
+    } catch (e) { globalUtils.error('AI 检测失败：' + e.message); }
+  }
+
+  /* ============ AI 引脚冲突修复建议 ============ */
+  async fixConflicts() {
+    if (!this._requireAI()) return;
+    const ctx = this._buildContext();
+    globalUtils.info('AI 分析引脚冲突修复方案...');
+    try {
+      const r = await this.adapter.invoke('errorCheck',
+        '分析当前接线并给出每个冲突的修复方案（fix 字段）', ctx);
+      this._renderAIResult(r, 'fix');
+    } catch (e) { globalUtils.error('AI 修复建议失败：' + e.message); }
+  }
+
+  /* ============ NL 自然语言生成工程 ============ */
+  async generateProject(naturalText) {
+    if (!this._requireAI()) return null;
+    if (!naturalText || !naturalText.trim()) { globalUtils.warning('请输入需求描述'); return null; }
+    globalUtils.info('AI 正在根据自然语言生成工程...');
+    try {
+      const r = await this.adapter.invoke('generate', naturalText, {});
+      this._renderAIResult(r, 'generate');
+      return r;
+    } catch (e) { globalUtils.error('AI 生成失败：' + e.message); return null; }
+  }
+
+  /* ============ 采购清单（BOM） - 本地生成，无需 AI ============ */
+  generateBOM() {
+    const comps = this.engine.components;
+    if (!comps.length) { globalUtils.warning('画布上没有元件'); return null; }
+    /* 聚合同类型元件 */
+    const map = new Map();
+    comps.forEach(c => {
+      const k = c.type;
+      if (!map.has(k)) map.set(k, { type:k, name:c.name, count:0, pins:(c.pins||[]).length });
+      map.get(k).count++;
+    });
+    const bom = Array.from(map.values());
+    const board = this.engine.boards[0];
+    const doc = {
+      type: 'hw-studio-bom',
+      version: '1.0',
+      timestamp: new Date().toISOString(),
+      data: {
+        board: board ? { type:board.type, name:board.name } : null,
+        components: bom,
+        total: bom.reduce((s, x) => s + x.count, 0)
+      }
+    };
+    /* 下载 */
+    const blob = new Blob([JSON.stringify(doc, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'bom_' + Date.now() + '.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    globalUtils.success(`采购清单已生成：${bom.length} 种元件，共 ${doc.data.total} 个`);
+    return doc;
+  }
+
+  /* ============ 接线说明文档 - 本地生成 ============ */
+  generateWiringDoc() {
+    const board = this.engine.boards[0];
+    const comps = this.engine.components;
+    const wires = this.connTool.wires;
+    if (!board && !comps.length) { globalUtils.warning('画布为空'); return; }
+
+    const lines = [];
+    lines.push('# 硬件接线说明文档');
+    lines.push('');
+    lines.push(`生成时间：${new Date().toLocaleString()}`);
+    lines.push('');
+    lines.push('## 一、开发板');
+    if (board) {
+      lines.push(`- 型号：${board.name}`);
+      lines.push(`- 类型：${board.type}`);
+      lines.push(`- 副标题：${board.subtitle||'-'}`);
+    } else { lines.push('- （未放置开发板）'); }
+    lines.push('');
+    lines.push('## 二、元件清单');
+    comps.forEach((c, i) => {
+      lines.push(`${i+1}. ${c.icon||''} ${c.name}（${c.type}）- ${c.pins.length} 引脚`);
+    });
+    lines.push('');
+    lines.push('## 三、接线表');
+    if (!wires.length) {
+      lines.push('（暂无连线）');
+    } else {
+      lines.push('| 序号 | 起点 | 终点 | 类型 | 状态 |');
+      lines.push('|------|------|------|------|------|');
+      wires.forEach((w, i) => {
+        const fo = this.engine.findObject(w.from.objId);
+        const to = this.engine.findObject(w.to.objId);
+        const fp = (fo?.pins||[]).find(p => p.id === w.from.pinId);
+        const tp = (to?.pins||[]).find(p => p.id === w.to.pinId);
+        const fromName = `${fo?.name||'?'}.${fp?.name||'?'}`;
+        const toName = `${to?.name||'?'}.${tp?.name||'?'}`;
+        lines.push(`| ${i+1} | ${fromName} | ${toName} | ${w.type} | ${w.valid?'合规':'违规'} |`);
+      });
+    }
+    lines.push('');
+    lines.push('## 四、注意事项');
+    const violations = wires.filter(w => !w.valid);
+    if (violations.length) {
+      lines.push(`⚠ 存在 ${violations.length} 处违规连线：`);
+      violations.forEach((w, i) => {
+        lines.push(`${i+1}. ${w.reason||'未知原因'}`);
+      });
+    } else {
+      lines.push('✓ 所有连线均通过电气规则校验');
+    }
+
+    /* 下载 Markdown */
+    const blob = new Blob([lines.join('\n')], { type:'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'wiring_doc_' + Date.now() + '.md'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    globalUtils.success('接线说明文档已导出');
+  }
+
+  /* 构造当前画布上下文，供 AI 分析 */
+  _buildContext() {
+    const board = this.engine.boards[0];
+    const components = this.engine.components.map(c => ({
+      type: c.type, name: c.name, pins: (c.pins||[]).map(p => ({ id:p.id, name:p.name, type:p.type }))
+    }));
+    const wires = this.connTool.wires.map(w => {
+      const fo = this.engine.findObject(w.from.objId);
+      const to = this.engine.findObject(w.to.objId);
+      const fp = (fo?.pins||[]).find(p => p.id === w.from.pinId);
+      const tp = (to?.pins||[]).find(p => p.id === w.to.pinId);
+      return {
+        from: `${fo?.name||'?'}.${fp?.name||'?'}`,
+        to: `${to?.name||'?'}.${tp?.name||'?'}`,
+        type: w.type, valid: w.valid
+      };
+    });
+    return {
+      board: board ? `${board.type} (${board.name})` : '无',
+      components,
+      wires
+    };
+  }
+
+  /* 渲染 AI 结果到右侧消息面板 */
+  _renderAIResult(result, kind) {
+    const out = document.getElementById('ai-output');
+    if (!out) return;
+    /* 清空"暂无"占位 */
+    if (out.querySelector('.ai-msg.info')) out.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.className = 'ai-msg ' + (kind === 'errorCheck' ? 'warn' : 'ok');
+    let html = '';
+    if (kind === 'errorCheck' || kind === 'fix') {
+      const issues = result.issues || [];
+      html = `<strong>AI ${kind==='fix'?'修复建议':'错误检测'}（${issues.length} 项）</strong>`;
+      if (result.summary) html += `<div style="color:var(--text-dim);margin:2px 0;">${result.summary}</div>`;
+      issues.forEach((iss, i) => {
+        const cls = iss.level === 'error' ? 'err' : 'warn';
+        html += `<div class="ai-msg ${cls}" style="margin:3px 0;padding:3px;border-left:2px solid currentColor;">
+          ${i+1}. [${iss.level||'?'}] ${iss.pin||''} - ${iss.reason||''}
+          ${iss.fix ? `<br>修复：${iss.fix}` : ''}</div>`;
+      });
+    } else if (kind === 'generate') {
+      html = `<strong>AI 生成工程</strong>`;
+      if (result.board) html += `<div>开发板：${result.board}</div>`;
+      if (result.components) html += `<div>元件：${result.components.map(c=>c.name||c.type).join(', ')}</div>`;
+      if (result.explain) html += `<div style="color:var(--text-dim);">${result.explain}</div>`;
+      if (result.code) {
+        const code = document.getElementById('code-output');
+        if (code) { code.textContent = result.code; code.classList.remove('empty'); }
+      }
+    }
+    msg.innerHTML = html;
+    out.appendChild(msg);
+    out.scrollTop = out.scrollHeight;
+  }
+}
+window.AIEnhancedDebugger = AIEnhancedDebugger;
+
+/* ============================================================
+ * 14. AppController - 主控制器
+ *   - 无模式切换、无师生体系（个人版单一自用模式）
+ *   - 整合所有底层模块 + AI 适配层 + 个人版专属功能
+ *   - 事件绑定：画布工具、开发板切换、元件拖拽、AI 生成、
+ *              草稿库弹窗、AI 配置弹窗、主题切换、面板分隔
+ * ============================================================ */
+class AppController {
+  constructor() {
+    /* 底层模块 */
+    this.storage  = window.hardwareStorage;
+    this.hwLib    = new HardwareLibrary(this.storage);
+    this.validator = new HardwareValidator(this.storage);
+    this.validator.loadFromStorage();
+    this.engine   = new CanvasEngine(document.getElementById('main-canvas'), { snapEnabled: true });
+    this.connTool = new ConnectionTool(this.engine, this.storage);
+    this.tooltip  = new ComponentTooltip(this.engine);
+
+    /* AI 适配层 */
+    this.aiConfig  = new AIConfig();
+    this.aiAdapter = new AIAdapter(this.aiConfig);
+    this.aiStatus  = new AIStatusUI(this.aiConfig);
+    this.aiDebugger = new AIEnhancedDebugger(this.aiAdapter, this.engine, this.connTool, this.hwLib);
+
+    /* 个人版专属 */
+    this.projectLib = new LocalProjectLibrary();
+    this.calibrator = new HardwareCalibrator(this.hwLib, this.storage);
+
+    /* 状态 */
+    this.currentPlatform = 'arduino_uno';
+    this.activeCategory = '默认';
+    this.notesTimer = null;
+    this.currentProjectId = null;
+
+    /* 选中变化时更新知识库面板 */
+    this.engine.onSelectChange = (sel) => this._onSelectChange(sel);
+
+    this._init();
+  }
+
+  _init() {
+    this._bindTopMenu();
+    this._bindCanvasTools();
+    this._bindBoardSelect();
+    this._renderComponentGrid();
+    this._bindComponentDrag();
+    this._bindAIGeneration();
+    this._bindAITools();
+    this._bindAIConfigModal();
+    this._bindProjectsModal();
+    this._bindNotes();
+    this._bindRightTabs();
+    this._bindThemeToggle();
+    this._bindPanelDividers();
+    this._bindKeyboard();
+    this._loadTheme();
+    this._loadNotes();
+
+    /* 监听画布尺寸变化重绘标尺 */
+    window.addEventListener('resize', () => {
+      this.engine._renderGrid();
+      this.engine._renderRulers();
+    });
+  }
+
+  /* ============ 顶部菜单高亮 ============ */
+  _bindTopMenu() {
+    document.querySelectorAll('.top-menu button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.top-menu button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const m = btn.dataset.menu;
+        /* 画布操作/导出菜单直接触发对应行为 */
+        if (m === 'calib') this.calibrator.open(this.currentPlatform);
+        else if (m === 'ai') document.getElementById('ai-config-modal').classList.add('show');
+        else if (m === 'projects') { this._renderProjectsModal(); document.getElementById('projects-modal').classList.add('show'); }
+        else if (m === 'export') this._exportCurrent();
+      });
+    });
+  }
+
+  /* ============ 画布工具栏 ============ */
+  _bindCanvasTools() {
+    document.getElementById('btn-undo').addEventListener('click', () => globalUtils.info('撤销功能（待扩展）'));
+    document.getElementById('btn-redo').addEventListener('click', () => globalUtils.info('重做功能（待扩展）'));
+    document.getElementById('btn-delete').addEventListener('click', () => {
+      if (this.engine.deleteSelected()) {
+        /* 同步删除关联连线 */
+        this.connTool._redrawAll();
+        globalUtils.success('已删除选中元素');
+      } else globalUtils.warning('未选中任何元素');
+    });
+    document.getElementById('btn-snap').addEventListener('click', (e) => {
+      this.engine.setSnap(!this.engine.snapEnabled);
+      e.currentTarget.classList.toggle('active', this.engine.snapEnabled);
+      globalUtils.info('网格吸附：' + (this.engine.snapEnabled ? '开' : '关'));
+    });
+    document.getElementById('btn-fit').addEventListener('click', () => this.engine.fitView());
+    document.getElementById('btn-validate').addEventListener('click', () => this._validateAll());
+  }
+
+  _validateAll() {
+    const wires = this.connTool.wires;
+    if (!wires.length) { globalUtils.info('暂无连线可校验'); return; }
+    const violations = wires.filter(w => !w.valid);
+    if (violations.length) {
+      globalUtils.error(`发现 ${violations.length} 处违规连线`);
+      document.getElementById('status-violation').style.display = '';
+    } else {
+      globalUtils.success(`全部 ${wires.length} 条连线通过校验`);
+      document.getElementById('status-violation').style.display = 'none';
+    }
+  }
+
+  /* ============ 开发板选择 ============ */
+  _bindBoardSelect() {
+    const sel = document.getElementById('mcu-select');
+    sel.addEventListener('change', () => {
+      const type = sel.value;
+      if (!type) return;
+      this._switchBoard(type);
+    });
+  }
+  _switchBoard(type) {
+    /* 移除旧开发板及其关联连线 */
+    this.engine.boards.forEach(b => {
+      this.connTool.removeWiresOf(b.id);
+      if (b._dom) b._dom.remove();
+    });
+    this.engine.boards = [];
+    /* 添加新开发板 */
+    const def = this.hwLib.getBoard(type);
+    this.engine.addBoard(def);
+    this.currentPlatform = type;
+    /* 状态栏更新 */
+    const sp = document.getElementById('status-platform');
+    if (sp) sp.textContent = def.name;
+    globalUtils.success(`已切换到 ${def.name}`);
+  }
+
+  /* ============ 元件库网格 ============ */
+  _renderComponentGrid() {
+    const grid = document.getElementById('component-grid');
+    grid.innerHTML = '';
+    this.hwLib.getComponents().forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'component-item';
+      item.draggable = true;
+      item.dataset.type = 'component';
+      item.dataset.compType = c.type;
+      item.innerHTML = `<span class="ci-icon">${c.icon||'🔧'}</span><span>${c.name}</span>`;
+      item.addEventListener('click', () => this._addComponent(c.type));
+      grid.appendChild(item);
+    });
+  }
+
+  _addComponent(type) {
+    const def = this.hwLib.getComponent(type);
+    if (!def) return;
+    const n = this.engine.components.length;
+    this.engine.addComponent({
+      type: def.type, name: def.name, icon: def.icon,
+      width: def.width, height: def.height,
+      pins: def.pins.map(p => ({...p})),
+      x: 240 + n * 30, y: 80 + (n % 4) * 90
+    });
+    globalUtils.success(`已添加 ${def.name}`);
+  }
+
+  /* 拖拽到画布 */
+  _bindComponentDrag() {
+    const svg = document.getElementById('main-canvas');
+    svg.addEventListener('dragover', (e) => e.preventDefault());
+    svg.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const raw = e.dataTransfer.getData('text/plain');
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        if (data.kind === 'component') {
+          const def = this.hwLib.getComponent(data.type);
+          if (def) {
+            const rect = svg.getBoundingClientRect();
+            const w = this.engine.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            this.engine.addComponent({
+              type: def.type, name: def.name, icon: def.icon,
+              width: def.width, height: def.height,
+              pins: def.pins.map(p => ({...p})),
+              x: this.engine._snapVal(w.x - def.width/2),
+              y: this.engine._snapVal(w.y - def.height/2)
+            });
+            globalUtils.success(`已放置 ${def.name}`);
+          }
+        }
+      } catch (err) { /* ignore */ }
+    });
+  }
+
+  /* ============ AI 生成（接线图/代码/NL工程） ============ */
+  _bindAIGeneration() {
+    document.getElementById('btn-gen-ai').addEventListener('click', () => this._onGenerate());
+  }
+
+  async _onGenerate() {
+    const req = document.getElementById('requirement-input').value.trim();
+    if (!req) { globalUtils.warning('请输入需求描述'); return; }
+    if (!this.aiConfig.isConfigured()) {
+      globalUtils.error('未配置 AI 服务，请先在「AI配置」中设置');
+      return;
+    }
+    const wantWire = document.getElementById('opt-wire').checked;
+    const wantCode = document.getElementById('opt-code').checked;
+    const wantNL   = document.getElementById('opt-nl-gen').checked;
+
+    /* NL 生成工程：一次性生成完整工程 */
+    if (wantNL) {
+      const r = await this.aiDebugger.generateProject(req);
+      if (r) this._applyGeneratedProject(r);
+      return;
+    }
+    /* 分步生成 */
+    try {
+      /* 意图识别 */
+      globalUtils.info('AI 识别意图...');
+      const intent = await this.aiAdapter.invoke('intent', req, {});
+      this._appendAIMessage(`意图：${intent.intent||''}，开发板：${intent.board||'当前'}，元件：${(intent.components||[]).map(c=>c.type+'×'+c.count).join(', ')}`);
+
+      /* 自动接线 */
+      if (wantWire) {
+        globalUtils.info('AI 生成接线方案...');
+        const wire = await this.aiAdapter.invoke('wire', req, {
+          board: this.currentPlatform,
+          components: intent.components
+        });
+        this._appendAIMessage(`接线方案：${(wire.wires||[]).length} 条连线`);
+        this._applyAIWires(wire.wires || []);
+      }
+      /* 代码生成 */
+      if (wantCode) {
+        globalUtils.info('AI 生成代码...');
+        const code = await this.aiAdapter.invoke('code', req, {
+          board: this.currentPlatform,
+          wires: this.connTool.serialize()
+        });
+        const codeEl = document.getElementById('code-output');
+        codeEl.textContent = code.code || '';
+        codeEl.classList.remove('empty');
+        this._appendAIMessage(`代码已生成${code.explain?'：'+code.explain:''}`);
+      }
+    } catch (e) { globalUtils.error('AI 生成失败：' + e.message); }
+  }
+
+  /* 将 AI 生成的完整工程应用到画布 */
+  _applyGeneratedProject(r) {
+    if (!r) return;
+    /* 切换开发板 */
+    if (r.board) {
+      const type = this._mapBoardType(r.board);
+      if (type) {
+        document.getElementById('mcu-select').value = type;
+        this._switchBoard(type);
+      }
+    }
+    /* 添加元件 */
+    (r.components || []).forEach(c => {
+      const def = this.hwLib.getComponent(c.type);
+      if (def) {
+        const n = this.engine.components.length;
+        for (let i = 0; i < (c.count||1); i++) {
+          this.engine.addComponent({
+            type: def.type, name: def.name, icon: def.icon,
+            width: def.width, height: def.height,
+            pins: def.pins.map(p => ({...p})),
+            x: 240 + (n+i) * 30, y: 80 + ((n+i) % 4) * 90
+          });
+        }
+      }
+    });
+    /* 填入代码 */
+    if (r.code) {
+      const codeEl = document.getElementById('code-output');
+      codeEl.textContent = r.code;
+      codeEl.classList.remove('empty');
+    }
+  }
+
+  _mapBoardType(name) {
+    name = (name||'').toLowerCase();
+    if (name.includes('esp32')) return 'esp32';
+    if (name.includes('esp8266') || name.includes('nodemcu')) return 'esp8266';
+    if (name.includes('nano')) return 'arduino_nano';
+    if (name.includes('stm32') || name.includes('blue pill')) return 'stm32f103';
+    if (name.includes('pico') || name.includes('rp2040')) return 'rp2040';
+    return 'arduino_uno';
+  }
+
+  /* 应用 AI 接线方案到画布（简化：按元件名匹配引脚） */
+  _applyAIWires(aiWires) {
+    /* 此处仅做提示性渲染，真实接线需引脚 ID 映射 */
+    globalUtils.info(`AI 建议 ${aiWires.length} 条连线（请手动确认连接）`);
+  }
+
+  _appendAIMessage(text) {
+    const out = document.getElementById('ai-output');
+    if (out.querySelector('.ai-msg.info')) out.innerHTML = '';
+    const m = document.createElement('div');
+    m.className = 'ai-msg info';
+    m.textContent = text;
+    out.appendChild(m);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  /* ============ AI 工具按钮（纠错/修复/采购/文档） ============ */
+  _bindAITools() {
+    document.getElementById('btn-ai-error').addEventListener('click', () => this.aiDebugger.errorCheck());
+    document.getElementById('btn-ai-fix').addEventListener('click', () => this.aiDebugger.fixConflicts());
+    document.getElementById('btn-ai-purchase').addEventListener('click', () => this.aiDebugger.generateBOM());
+    document.getElementById('btn-ai-wiring-doc').addEventListener('click', () => this.aiDebugger.generateWiringDoc());
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const t = document.getElementById('code-output').textContent;
+      navigator.clipboard.writeText(t).then(() => globalUtils.success('代码已复制'));
+    });
+    document.getElementById('btn-clear-ai').addEventListener('click', () => {
+      document.getElementById('ai-output').innerHTML = '<div class="ai-msg info">暂无 AI 消息</div>';
+    });
+  }
+
+  /* ============ AI 配置弹窗 ============ */
+  _bindAIConfigModal() {
+    const modal = document.getElementById('ai-config-modal');
+    document.querySelectorAll('[data-close="ai-config-modal"]').forEach(b =>
+      b.addEventListener('click', () => modal.classList.remove('show')));
+
+    /* 模型列表管理 */
+    const modelList = document.getElementById('cfg-model-list');
+    const renderModelRows = (models) => {
+      modelList.innerHTML = '';
+      models.forEach((m, i) => {
+        const row = document.createElement('div');
+        row.className = 'model-row';
+        row.innerHTML = `<input value="${m}" data-i="${i}" placeholder="例如：gpt-4o-mini"/>
+          <button class="btn-del-model" data-i="${i}">×</button>`;
+        modelList.appendChild(row);
+      });
+    };
+    let editModels = [''];
+    renderModelRows(editModels);
+
+    document.getElementById('cfg-add-model').addEventListener('click', () => {
+      editModels.push('');
+      renderModelRows(editModels);
+    });
+    modelList.addEventListener('input', (e) => {
+      if (e.target.tagName === 'INPUT') editModels[+e.target.dataset.i] = e.target.value;
+    });
+    modelList.addEventListener('click', (e) => {
+      if (e.target.classList.contains('btn-del-model')) {
+        editModels.splice(+e.target.dataset.i, 1);
+        if (!editModels.length) editModels.push('');
+        renderModelRows(editModels);
+      }
+    });
+
+    /* 测试全部模型 */
+    document.getElementById('cfg-test').addEventListener('click', async () => {
+      const cfg = this._collectCfgForm(editModels);
+      const v = this.aiConfig.validate(cfg);
+      if (!v.valid) { globalUtils.error(v.errors.join('；')); return; }
+      const resultsEl = document.getElementById('cfg-model-results');
+      resultsEl.classList.add('show');
+      resultsEl.innerHTML = '';
+      for (const m of cfg.models) {
+        const item = document.createElement('div');
+        item.className = 'model-result-item testing';
+        item.innerHTML = `<span class="icon">⟳</span><span class="mr-name">${m}</span><span class="mr-status">测试中...</span>`;
+        resultsEl.appendChild(item);
+        try {
+          await this.aiAdapter.testConnection(cfg, m);
+          item.className = 'model-result-item pass';
+          item.innerHTML = `<span class="icon">✓</span><span class="mr-name">${m}</span><span class="mr-status">通过</span>`;
+        } catch (e) {
+          item.className = 'model-result-item fail';
+          item.innerHTML = `<span class="icon">✕</span><span class="mr-name">${m}</span><span class="mr-status">${e.message}</span>`;
+        }
+      }
+    });
+
+    /* 保存配置 */
+    document.getElementById('cfg-save').addEventListener('click', () => {
+      const cfg = this._collectCfgForm(editModels);
+      const r = this.aiConfig.save(cfg);
+      if (!r.ok) { globalUtils.error(r.errors.join('；')); return; }
+      globalUtils.success('AI 配置已保存');
+      this._renderCfgList();
+      this.aiStatus.refresh();
+    });
+
+    /* 清空表单 */
+    document.getElementById('cfg-clear').addEventListener('click', () => {
+      editModels = [''];
+      renderModelRows(editModels);
+      ['cfg-name','cfg-apikey','cfg-baseurl'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('cfg-provider').value = 'openai';
+      document.getElementById('cfg-model-results').classList.remove('show');
+    });
+
+    this._renderCfgList();
+  }
+
+  _collectCfgForm(models) {
+    /* 默认温度和 maxTokens（表单未提供字段，使用合理默认值） */
+    return {
+      name: document.getElementById('cfg-name').value.trim(),
+      provider: document.getElementById('cfg-provider').value,
+      apiKey: document.getElementById('cfg-apikey').value.trim(),
+      baseUrl: document.getElementById('cfg-baseurl').value.trim(),
+      models: (models || []).filter(m => m && m.trim()),
+      temperature: 0.3,
+      maxTokens: 2048
+    };
+  }
+
+  _renderCfgList() {
+    const list = document.getElementById('cfg-list');
+    const cfgs = this.aiConfig.list();
+    if (!cfgs.length) {
+      list.innerHTML = '<div class="cfg-empty">暂无配置，请在上方填写并保存</div>';
+      return;
+    }
+    list.innerHTML = '';
+    cfgs.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'cfg-item' + (c.id === this.aiConfig.activeId ? ' active' : '');
+      item.innerHTML = `
+        <div class="cfg-item-info">
+          <div class="cfg-item-name">${c.name}</div>
+          <div class="cfg-item-detail">${c.provider} · ${c.models.join(', ')} · ${c.baseUrl}</div>
+        </div>
+        <div class="cfg-item-actions">
+          <button class="btn-use">使用</button>
+          <button class="btn-del">删除</button>
+        </div>`;
+      item.querySelector('.btn-use').addEventListener('click', () => {
+        this.aiConfig.setActive(c.id);
+        this._renderCfgList();
+        this.aiStatus.refresh();
+        globalUtils.success(`已切换到配置：${c.name}`);
+      });
+      item.querySelector('.btn-del').addEventListener('click', () => {
+        if (confirm(`删除配置「${c.name}」？`)) {
+          this.aiConfig.remove(c.id);
+          this._renderCfgList();
+          this.aiStatus.refresh();
+        }
+      });
+      list.appendChild(item);
+    });
+  }
+
+  /* ============ 本地草稿库弹窗 ============ */
+  _bindProjectsModal() {
+    const modal = document.getElementById('projects-modal');
+    document.querySelectorAll('[data-close="projects-modal"]').forEach(b =>
+      b.addEventListener('click', () => modal.classList.remove('show')));
+
+    document.getElementById('btn-save-current').addEventListener('click', () => this._saveCurrentProject());
+    document.getElementById('btn-export-all').addEventListener('click', () => {
+      const bundle = this.projectLib.exportAll();
+      this.projectLib.downloadJSON(bundle, 'projects_bundle.json');
+      globalUtils.success('已批量导出全部工程');
+    });
+    document.getElementById('btn-import-project').addEventListener('click', async () => {
+      try {
+        const obj = await this.storage.pickJSONFile();
+        const r = this.projectLib.importBundle(obj);
+        if (r.ok) { globalUtils.success(r.msg); this._renderProjectsModal(); }
+        else globalUtils.error(r.msg);
+      } catch (e) { globalUtils.error(e.message); }
+    });
+    document.getElementById('btn-add-category').addEventListener('click', () => {
+      const name = prompt('输入新分类名称：');
+      if (name && this.projectLib.addCategory(name)) {
+        this._renderProjectsModal();
+        globalUtils.success('分类已添加');
+      } else if (name) globalUtils.warning('分类已存在');
+    });
+  }
+
+  _renderProjectsModal() {
+    /* 渲染分类侧栏 */
+    const catList = document.getElementById('category-list');
+    const counts = this.projectLib.getCategoryCounts();
+    catList.innerHTML = '';
+    this.projectLib.categories.forEach(cat => {
+      const item = document.createElement('div');
+      item.className = 'cat-item' + (cat === this.activeCategory ? ' active' : '');
+      item.innerHTML = `<span>${cat}</span>
+        <span><span class="cat-count">${counts[cat]||0}</span>
+        ${cat !== '默认' ? '<span class="cat-del" title="删除分类">×</span>' : ''}</span>`;
+      item.addEventListener('click', (e) => {
+        if (e.target.classList.contains('cat-del')) {
+          if (confirm(`删除分类「${cat}」？其中工程将归到「默认」`)) {
+            this.projectLib.removeCategory(cat);
+            this._renderProjectsModal();
+          }
+        } else {
+          this.activeCategory = cat;
+          this._renderProjectsModal();
+        }
+      });
+      catList.appendChild(item);
+    });
+
+    /* 渲染模板列表 */
+    const tplList = document.getElementById('template-list');
+    tplList.innerHTML = '';
+    if (!this.projectLib.templates.length) {
+      tplList.innerHTML = '<div class="empty-tip" style="padding:10px;">暂无模板</div>';
+    } else {
+      this.projectLib.templates.forEach(tpl => {
+        const item = document.createElement('div');
+        item.className = 'cat-item';
+        item.innerHTML = `<span>⭐ ${tpl.name}</span><span class="cat-del" title="删除模板">×</span>`;
+        item.addEventListener('click', (e) => {
+          if (e.target.classList.contains('cat-del')) {
+            if (confirm(`删除模板「${tpl.name}」？`)) {
+              this.projectLib.removeTemplate(tpl.id);
+              this._renderProjectsModal();
+            }
+          } else {
+            /* 从模板创建工程并加载到画布 */
+            const p = this.projectLib.createFromTemplate(tpl.id);
+            if (p) { this._loadProject(p); document.getElementById('projects-modal').classList.remove('show'); }
+          }
+        });
+        tplList.appendChild(item);
+      });
+    }
+
+    /* 渲染工程列表 */
+    const list = document.getElementById('projects-list');
+    const projs = this.projectLib.getProjectsByCategory(this.activeCategory);
+    list.innerHTML = '';
+    if (!projs.length) {
+      list.innerHTML = '<div class="empty-tip">暂无工程，点击「保存当前工程到草稿库」</div>';
+      return;
+    }
+    projs.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'project-card';
+      const d = new Date(p.timestamp).toLocaleString();
+      card.innerHTML = `
+        <div class="pc-header">
+          <span class="pc-title">${p.name}</span>
+          <span class="pc-meta">${d}</span>
+        </div>
+        <div class="pc-meta">开发板：${p.data?.platform || '-'} · 元件：${p.data?.components?.length || 0} · 连线：${p.data?.wires?.length || 0}</div>
+        <div class="pc-actions">
+          <button class="btn-load">加载</button>
+          <button class="btn-template">存为模板</button>
+          <button class="btn-del">删除</button>
+        </div>`;
+      card.querySelector('.btn-load').addEventListener('click', () => {
+        this._loadProject(p);
+        document.getElementById('projects-modal').classList.remove('show');
+      });
+      card.querySelector('.btn-template').addEventListener('click', () => {
+        const name = prompt('模板名称：', p.name);
+        if (name) {
+          this.projectLib.saveAsTemplate(p, name);
+          this._renderProjectsModal();
+          globalUtils.success('已存为模板');
+        }
+      });
+      card.querySelector('.btn-del').addEventListener('click', () => {
+        if (confirm(`删除工程「${p.name}」？`)) {
+          this.projectLib.removeProject(p.id);
+          this._renderProjectsModal();
+        }
+      });
+      list.appendChild(card);
+    });
+  }
+
+  /* 保存当前画布为工程草稿 */
+  _saveCurrentProject() {
+    const name = prompt('工程名称：', '我的实验 ' + new Date().toLocaleDateString());
+    if (!name) return;
+    const cat = this.activeCategory;
+    const project = {
+      id: this.currentProjectId || undefined,
+      name, category: cat,
+      timestamp: new Date().toISOString(),
+      data: {
+        platform: this.currentPlatform,
+        boards: this.engine.boards.map(b => {
+          const { _dom, _scale, ...rest } = b;
+          return rest;
+        }),
+        components: this.engine.components.map(c => {
+          const { _dom, _scale, ...rest } = c;
+          return rest;
+        }),
+        wires: this.connTool.serialize(),
+        code: document.getElementById('code-output').innerText,
+        notes: document.getElementById('project-notes').value
+      }
+    };
+    const saved = this.projectLib.saveProject(project);
+    this.currentProjectId = saved.id;
+    /* 同步笔记标题 */
+    document.getElementById('note-title').value = name;
+    this._renderProjectsModal();
+    globalUtils.success(`工程「${name}」已保存到「${cat}」`);
+  }
+
+  /* 加载工程到画布 */
+  _loadProject(project) {
+    /* 清空画布 */
+    this.engine.boards.forEach(b => { if (b._dom) b._dom.remove(); });
+    this.engine.boards = [];
+    this.engine.components.forEach(c => { if (c._dom) c._dom.remove(); });
+    this.engine.components = [];
+    this.connTool.clearAll();
+
+    const d = project.data || {};
+    /* 加载开发板 */
+    if (d.platform) {
+      this.currentPlatform = d.platform;
+      document.getElementById('mcu-select').value = d.platform;
+      const def = this.hwLib.getBoard(d.platform);
+      this.engine.addBoard(def);
+      document.getElementById('status-platform').textContent = def.name;
+    }
+    /* 加载元件 */
+    (d.components || []).forEach(c => this.engine.addComponent(c));
+    /* 加载连线（需重建 objId 映射，这里简化：按原 id 直接还原） */
+    (d.wires || []).forEach(w => {
+      const wire = {
+        id: 'wire_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+        from: { objId: w.from.split('.')[0], pinId: w.from.split('.')[1] },
+        to:   { objId: w.to.split('.')[0],   pinId: w.to.split('.')[1] },
+        type: w.type, valid: w.valid
+      };
+      this.connTool.wires.push(wire);
+      this.connTool._drawWire(wire);
+    });
+    /* 加载代码 */
+    const codeEl = document.getElementById('code-output');
+    codeEl.textContent = d.code || '';
+    codeEl.classList.toggle('empty', !d.code);
+    /* 加载笔记 */
+    document.getElementById('project-notes').value = d.notes || '';
+    document.getElementById('note-title').value = project.name;
+    this.currentProjectId = project.id || null;
+    this.engine.fitView();
+    globalUtils.success(`已加载工程「${project.name}」`);
+  }
+
+  /* ============ 笔记自动保存 ============ */
+  _bindNotes() {
+    const ta = document.getElementById('project-notes');
+    const title = document.getElementById('note-title');
+    const status = document.getElementById('note-save-status');
+    const save = () => {
+      safeStorage.setItem('hw_current_notes', JSON.stringify({
+        title: title.value, content: ta.value, ts: Date.now()
+      }));
+      status.textContent = '已自动保存 ' + new Date().toLocaleTimeString();
+    };
+    ta.addEventListener('input', () => {
+      status.textContent = '编辑中...';
+      clearTimeout(this.notesTimer);
+      this.notesTimer = setTimeout(save, 800);
+    });
+    title.addEventListener('input', () => {
+      clearTimeout(this.notesTimer);
+      this.notesTimer = setTimeout(save, 800);
+    });
+  }
+  _loadNotes() {
+    try {
+      const s = safeStorage.getItem('hw_current_notes');
+      if (s) {
+        const n = JSON.parse(s);
+        document.getElementById('project-notes').value = n.content || '';
+        document.getElementById('note-title').value = n.title || '';
+      }
+    } catch (e) {}
+  }
+
+  /* ============ 右侧 Tabs 切换 ============ */
+  _bindRightTabs() {
+    document.querySelectorAll('#right-tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#right-tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-pane').forEach(p => {
+          p.classList.toggle('active', p.dataset.pane === tab);
+        });
+      });
+    });
+  }
+
+  /* ============ 主题切换 ============ */
+  _bindThemeToggle() {
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const cur = document.body.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', next);
+      safeStorage.setItem('hw_theme', next);
+      /* 主题切换后重绘画布（CSS 变量已变） */
+      setTimeout(() => {
+        this.engine._renderGrid();
+        this.engine._renderRulers();
+        this.connTool._redrawAll();
+      }, 50);
+    });
+  }
+  _loadTheme() {
+    const t = safeStorage.getItem('hw_theme') || 'dark';
+    document.body.setAttribute('data-theme', t);
+  }
+
+  /* ============ 面板分隔条拖拽 ============ */
+  _bindPanelDividers() {
+    const setupDivider = (dividerId, leftSelector, rightSelector, isLeft) => {
+      const div = document.getElementById(dividerId);
+      if (!div) return;
+      let dragging = false, startX = 0, startW = 0;
+      const target = document.querySelector(isLeft ? leftSelector : rightSelector);
+      div.addEventListener('mousedown', (e) => {
+        dragging = true; startX = e.clientX;
+        startW = target.getBoundingClientRect().width;
+        div.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const newW = isLeft ? Math.max(180, startW + dx) : Math.max(220, startW - dx);
+        target.style.width = newW + 'px';
+        this.engine._renderGrid();
+        this.engine._renderRulers();
+      });
+      window.addEventListener('mouseup', () => {
+        if (dragging) { dragging = false; div.classList.remove('dragging'); document.body.style.cursor = ''; }
+      });
+    };
+    setupDivider('divider-left', '.panel-left', null, true);
+    setupDivider('divider-right', null, '.panel-right', false);
+  }
+
+  /* ============ 键盘快捷键 ============ */
+  _bindKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      /* 输入框内不响应 */
+      if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (this.engine.deleteSelected()) {
+          this.connTool._redrawAll();
+          globalUtils.success('已删除选中元素');
+        }
+      } else if (e.key === 'f' || e.key === 'F') {
+        this.engine.fitView();
+      }
+    });
+  }
+
+  /* ============ 选中变化：更新知识库 ============ */
+  _onSelectChange(sel) {
+    const kEl = document.getElementById('knowledge-content');
+    if (!sel) {
+      kEl.innerHTML = '<div style="color:var(--text-dim);">选中画布上的元件查看知识库</div>';
+      return;
+    }
+    const obj = this.engine.findObject(sel.id);
+    if (!obj) return;
+    const pins = (obj.pins||[]);
+    const byType = {};
+    pins.forEach(p => { byType[p.type] = (byType[p.type]||0) + 1; });
+    kEl.innerHTML = `
+      <div style="font-weight:600;color:var(--text-strong);margin-bottom:6px;">
+        ${obj.icon||''} ${obj.name||obj.type}
+      </div>
+      <div style="color:var(--text-dim);margin-bottom:4px;">类型：${obj.subtitle||obj.type}</div>
+      <div style="color:var(--text-dim);margin-bottom:4px;">引脚总数：${pins.length}</div>
+      <div style="color:var(--text-dim);margin-bottom:8px;">引脚分布：
+        ${Object.entries(byType).map(([t,n]) => `${t}(${n})`).join(' · ')}</div>
+      <div style="border-top:1px solid var(--border);padding-top:6px;">
+        <div style="font-weight:600;margin-bottom:4px;">引脚列表：</div>
+        ${pins.map(p => `<div style="font-size:11px;color:var(--text-main);">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;
+          background:var(--wire-color-${p.type==='power'?'power':p.type==='ground'?'ground':p.type==='analog'?'analog':p.type==='i2c'?'i2c':'digital'});
+          margin-right:6px;"></span>${p.name}（${p.type}）</div>`).join('')}
+      </div>`;
+  }
+
+  /* ============ 导出当前工程 ============ */
+  _exportCurrent() {
+    const project = {
+      name: document.getElementById('note-title').value || '未命名工程',
+      category: '默认',
+      timestamp: new Date().toISOString(),
+      data: {
+        platform: this.currentPlatform,
+        boards: this.engine.boards.map(b => {
+          const { _dom, _scale, ...rest } = b; return rest;
+        }),
+        components: this.engine.components.map(c => {
+          const { _dom, _scale, ...rest } = c; return rest;
+        }),
+        wires: this.connTool.serialize(),
+        code: document.getElementById('code-output').innerText,
+        notes: document.getElementById('project-notes').value
+      }
+    };
+    const out = this.projectLib.exportProject(project);
+    this.projectLib.downloadJSON(out, `${project.name}.json`);
+    globalUtils.success('已导出当前工程');
+  }
+}
+window.AppController = AppController;
+
+/* ============================================================
+ * 启动应用（DOM 加载完成后实例化主控制器）
+ * ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    window.app = new AppController();
+    /* 默认载入 Arduino Uno */
+    window.app._switchBoard('arduino_uno');
+    document.getElementById('mcu-select').value = 'arduino_uno';
+    globalUtils.info('硬件可视化实训平台 · 单机个人版 已就绪');
+  } catch (e) {
+    console.error('[启动失败]', e);
+    alert('启动失败：' + (e && e.message ? e.message : e));
+  }
+});
+
