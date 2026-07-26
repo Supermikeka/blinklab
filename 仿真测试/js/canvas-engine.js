@@ -77,7 +77,9 @@ class CanvasEngine {
       const path = document.createElementNS(this.svgNS, 'path');
       path.setAttribute('d', `M ${this.gridSize} 0 L 0 0 0 ${this.gridSize}`);
       path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', 'rgba(255,255,255,0.09)');
+      // 网格颜色优先读 CSS 变量 --canvas-grid（主题切换用），缺省回退原深色值
+      const gridColor = getComputedStyle(document.body).getPropertyValue('--canvas-grid').trim() || 'rgba(255,255,255,0.09)';
+      path.setAttribute('stroke', gridColor);
       path.setAttribute('stroke-width', '1');
       pattern.appendChild(path);
       defs.appendChild(pattern);
@@ -421,6 +423,13 @@ class CanvasEngine {
       obj._scale = newScale;
       g.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${newScale})`);
     }, { passive: false });
+    // 右键上下文菜单
+    g.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.select(obj);
+      if (this.onContextMenuCallback) this.onContextMenuCallback(obj, e.clientX, e.clientY);
+    });
     g.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       if (obj.locked) return;
@@ -478,13 +487,18 @@ class CanvasEngine {
   }
   deleteObject(obj)   {
     if (!obj) return;
-    this._pushHistory({ type: 'delete', target: { ...obj, _dom: undefined } });
+    // ① 先拍连线快照（必须在级联删除连线之前，否则快照为空）
+    const wireSnapshot = this._wireSnapshotFn ? this._wireSnapshotFn(obj.id) : [];
+    // ② 级联删除关联连线
+    if (this.onDeleteObjectCallback) {
+      try { this.onDeleteObjectCallback(obj); } catch (e) { console.warn('级联删除连线失败:', e); }
+    }
+    // ③ 存入撤销历史（含关联连线快照，支持完整撤销）
+    this._pushHistory({ type: 'delete', target: { ...obj, _dom: undefined }, wires: wireSnapshot });
     if (obj._dom) obj._dom.remove();
     this.components = this.components.filter(c => c.id !== obj.id);
     this.boards = this.boards.filter(b => b.id !== obj.id);
     if (this.selected === obj) this.select(null);
-    // 级联删除关联连线
-    if (this.onDeleteObjectCallback) this.onDeleteObjectCallback(obj);
   }
   duplicate(obj)      {
     if (!obj) return null;
@@ -635,9 +649,19 @@ class CanvasEngine {
         const copy = { ...t }; delete copy._dom;
         if (copy.info) this.addBoard(copy);
         else this.addComponent(copy);
+        // 恢复关联连线
+        if (action.wires && action.wires.length > 0 && this.onRestoreWiresCallback) {
+          try { this.onRestoreWiresCallback(action.wires); } catch (e) { console.warn('恢复连线失败:', e); }
+        }
       } else {
         const obj = this._findObject(t.id);
         if (obj) {
+          // 重做删除 = 先拍快照再级联删连线
+          const wireSnap = this._wireSnapshotFn ? this._wireSnapshotFn(obj.id) : [];
+          if (this.onDeleteObjectCallback) {
+            try { this.onDeleteObjectCallback(obj); } catch (e) { console.warn('级联删除连线失败:', e); }
+          }
+          action.wires = wireSnap; // 更新快照供下次撤销使用
           if (obj._dom) obj._dom.remove();
           this.components = this.components.filter(c => c.id !== t.id);
           this.boards = this.boards.filter(b => b.id !== t.id);
@@ -658,6 +682,19 @@ class CanvasEngine {
   resetView() {
     this.viewport = { x: 0, y: 0, scale: 1 };
     this.render();
+  }
+
+  /** 刷新网格颜色（主题切换时调用，读取 CSS 变量 --canvas-grid） */
+  refreshGridColor() {
+    const path = this.svg.querySelector('#canvas-grid path');
+    if (!path) return;
+    const gridColor = getComputedStyle(document.body).getPropertyValue('--canvas-grid').trim() || 'rgba(255,255,255,0.09)';
+    path.setAttribute('stroke', gridColor);
+    // 同步刷新标尺刻度颜色
+    const rulerColor = getComputedStyle(document.body).getPropertyValue('--ruler-stroke').trim() || 'rgba(255,255,255,0.3)';
+    this.svg.querySelectorAll('#ruler-top line, #ruler-left line, #ruler-top text, #ruler-left text').forEach(el => {
+      el.setAttribute('stroke', rulerColor);
+    });
   }
 }
 

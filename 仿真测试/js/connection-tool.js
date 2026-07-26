@@ -74,6 +74,7 @@ class ConnectionTool {
       // 检测是否悬停在另一引脚上
       let endPt = pt;
       let valid = true;
+      let endPinSide = null;
       const pinEl = e.target.closest && e.target.closest('.hw-pin');
       if (pinEl && !pinEl.classList.contains('locked')) {
         const objId = pinEl.getAttribute('data-obj-id');
@@ -82,12 +83,14 @@ class ConnectionTool {
         const pin = obj?.pins.find(p => p.id === pinId);
         if (obj && pin && pin.id !== this.activePin.pin.id) {
           endPt = this._pinGlobalPos(obj, pin);
+          endPinSide = pin.side || null;
           const result = this.storage.validateConnection(this.activePin.pin, pin);
           valid = result.allowed;
         }
       }
       this.pendingWire.end = endPt;
       this.pendingWire.valid = valid;
+      this.pendingWire.endPinSide = endPinSide;
       this._renderPendingWire();
     });
 
@@ -156,7 +159,7 @@ class ConnectionTool {
       this.engine.wireLayer.appendChild(path);
       this.pendingWire._dom = path;
     }
-    const d = this._buildPath(this.pendingWire.start, this.pendingWire.end);
+    const d = this._buildPath(this.pendingWire.start, this.pendingWire.end, this.activePin?.pin?.side, this.pendingWire.endPinSide);
     this.pendingWire._dom.setAttribute('d', d);
     let color = this._pinTypeColor(this.activePin?.pin?.type);
     if (!this.pendingWire.valid) color = this.colors.violation;
@@ -201,7 +204,8 @@ class ConnectionTool {
     if (!wire.valid) cls += ' violation';
     if (wire.type === 'ai') cls += ' ai';
     path.setAttribute('class', cls);
-    path.setAttribute('d', this._buildPath(start, end));
+    // 根据引脚方向构建路径，确保连线准确连接到触点
+    path.setAttribute('d', this._buildPath(start, end, fromPin.side, toPin.side));
     path.setAttribute('fill', 'none');
 
     if (!wire.valid) {
@@ -232,7 +236,7 @@ class ConnectionTool {
       const start = this._pinGlobalPos(fromObj, fromPin);
       const end   = this._pinGlobalPos(toObj, toPin);
       if (wire._dom) {
-        wire._dom.setAttribute('d', this._buildPath(start, end));
+        wire._dom.setAttribute('d', this._buildPath(start, end, fromPin.side, toPin.side));
         if (wire.valid) {
           const color = this._pinTypeColor(fromPin.type) || this._pinTypeColor(toPin.type) || this.colors.normal;
           wire._dom.setAttribute('stroke', color);
@@ -241,12 +245,21 @@ class ConnectionTool {
     });
   }
 
-  /** 构建平滑贝塞尔路径（自动避让感） */
-  _buildPath(start, end) {
+  /** 构建平滑贝塞尔路径（自动避让感，根据引脚方向调整控制点） */
+  _buildPath(start, end, fromSide, toSide) {
     const dx = Math.abs(end.x - start.x);
-    const offset = Math.max(30, dx * 0.4);
-    // 水平贝塞尔
-    return `M ${start.x} ${start.y} C ${start.x + offset} ${start.y}, ${end.x - offset} ${end.y}, ${end.x} ${end.y}`;
+    const dy = Math.abs(end.y - start.y);
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const offset = Math.max(30, Math.min(120, dist * 0.35));
+
+    // 根据引脚所在方向决定贝塞尔控制点延伸方向
+    let cp1x = start.x + offset;  // 默认：从右侧延伸
+    let cp2x = end.x - offset;    // 默认：从左侧进入
+
+    if (fromSide === 'left') cp1x = start.x - offset;
+    if (toSide === 'right') cp2x = end.x + offset;
+
+    return `M ${start.x} ${start.y} C ${cp1x} ${start.y}, ${cp2x} ${end.y}, ${end.x} ${end.y}`;
   }
 
   /** 删除连线 */
@@ -351,6 +364,33 @@ class ConnectionTool {
     }
     if (end.objId && end.pinId) return { objId: end.objId, pinId: end.pinId };
     return null;
+  }
+
+  /**
+   * 从快照恢复连线（用于加载已保存的工程）
+   * @param {Object} fromObj 起点元件对象
+   * @param {string} fromPinId 起点引脚ID
+   * @param {Object} toObj 终点元件对象
+   * @param {string} toPinId 终点引脚ID
+   * @param {string} type 连线类型：manual | ai
+   * @param {boolean} valid 是否合规
+   */
+  addWireFromSnapshot(fromObj, fromPinId, toObj, toPinId, type = 'manual', valid = true) {
+    const fromPin = fromObj?.pins.find(p => p.id === fromPinId);
+    const toPin = toObj?.pins.find(p => p.id === toPinId);
+    if (!fromObj || !toObj || !fromPin || !toPin) return;
+
+    const result = this.storage.validateConnection(fromPin, toPin);
+    const wire = {
+      id: this.storage.uid('wire'),
+      from: { objId: fromObj.id, pinId: fromPinId },
+      to:   { objId: toObj.id, pinId: toPinId },
+      valid: result.allowed,
+      reason: result.reason,
+      type: type || 'manual'
+    };
+    this.wires.push(wire);
+    this._renderWire(wire);
   }
 }
 

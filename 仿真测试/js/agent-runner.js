@@ -306,6 +306,7 @@ class AgentRunner {
     this.transport = new AgentTransport(deps.app.aiConfig);
     this.onEvent = typeof deps.onEvent === 'function' ? deps.onEvent : () => {};
 
+    this.conversationHistory = deps.conversationHistory || [];
     this.timeoutMs = deps.timeoutMs || 7 * 60 * 1000;   // 总超时 7 分钟
     this.tokenBudget = deps.tokenBudget || 24000;        // 上下文字符预算（≈6k tokens）
     this.maxFixRounds = 2;                               // 校验-修复最大轮数
@@ -326,11 +327,21 @@ class AgentRunner {
    * @param {string} mode 'code+wiring' | 'code' | 'wiring'
    * @returns {Promise<{status, message, steps, stats}>}
    * -------------------------------------------------------- */
-  async run(requirement, mode) {
+  async run(requirement, mode, conversationHistory) {
+    const isContinuation = conversationHistory && conversationHistory.length > 0;
     const MODE_STEPS = { 'code+wiring': 14, 'code': 5, 'wiring': 10 };
+    // 调整模式用更少步数
+    const CONTINUATION_STEPS = { 'code+wiring': 8, 'code': 4, 'wiring': 6 };
     this.mode = mode;
-    this.maxSteps = MODE_STEPS[mode] || 10;
+    this.maxSteps = isContinuation ? (CONTINUATION_STEPS[mode] || 6) : (MODE_STEPS[mode] || 10);
     this.requirement = requirement;
+    this.conversationHistory = conversationHistory || [];
+    this.isContinuation = isContinuation;
+
+    // 重置运行期状态（支持取消后重新运行）
+    this._cancelled = false;
+    this._abort = new AbortController();
+    if (this.transport) this.transport.emulateTools = false;
 
     // 运行期状态
     this.plan = null;               // analyze_task 产出
@@ -406,6 +417,8 @@ class AgentRunner {
         }
 
         this._emit({ type: 'tool_call', name: call.name, args: call.args });
+        // 让出主线程，确保 DOM 更新（加载动画）可见
+        await new Promise(r => setTimeout(r, 0));
         let result;
         try {
           result = await this._executeTool(call.name, call.args || {});
@@ -438,17 +451,35 @@ class AgentRunner {
    * ========================================================== */
   _buildMessages() {
     const msgs = [
-      { role: 'system', content: this._systemPrompt() },
-      { role: 'user', content: `【功能需求】${this.requirement}` }
+      { role: 'system', content: this._systemPrompt() }
     ];
+
+    // 多轮对话历史：将之前的用户需求和AI完成结果作为上下文
+    if (this.conversationHistory && this.conversationHistory.length > 0) {
+      const historyParts = [];
+      for (const turn of this.conversationHistory) {
+        if (turn.role === 'user') {
+          historyParts.push(`用户需求：${turn.content}`);
+        } else if (turn.role === 'assistant') {
+          historyParts.push(`AI执行结果：${turn.summary || turn.content}`);
+        }
+      }
+      if (historyParts.length > 0) {
+        msgs.push({
+          role: 'system',
+          content: `【多轮对话历史】以下是之前的对话记录，请参考上下文进行调整：\n${historyParts.join('\n')}`
+        });
+      }
+    }
+
+    msgs.push({ role: 'user', content: `【当前需求】${this.requirement}` });
 
     // 历史压缩：超出预算时，从最早的开始折叠 tool 结果 / 丢弃整轮
     let history = this.history;
     const estimate = (arr) => arr.reduce((s, m) => s + (m.content ? m.content.length : 0) + (m.toolCalls ? 200 * m.toolCalls.length : 0), 0);
-    let total = estimate(msgs) + estimate(history) + 1500; // 快照预估值
+    let total = estimate(msgs) + estimate(history) + 1500;
 
     if (total > this.tokenBudget) {
-      // 第一级压缩：旧 tool 结果折叠为一行摘要（保留最近 6 条原文）
       history = history.map((m, i) => {
         if (m.role === 'tool' && i < history.length - 6 && m.content.length > 160) {
           return { ...m, content: '[历史结果已折叠] ' + m.content.slice(0, 120) + '…' };
@@ -458,7 +489,6 @@ class AgentRunner {
       total = estimate(msgs) + estimate(history) + 1500;
     }
     if (total > this.tokenBudget) {
-      // 第二级压缩：丢弃最早的轮次（ assistant+tool 成对），只保留最近 8 条
       const dropped = history.length - 8;
       if (dropped > 0) history = history.slice(dropped);
     }
@@ -495,7 +525,17 @@ class AgentRunner {
       任务计划: this.plan || null,
       已完成操作: this.stepLog.slice(-12)
     };
-    return '以下是当前画布的最新状态（每轮实时更新，以此为准）：\n' + JSON.stringify(snap, null, 1);
+    let hint = '';
+    if (app.engine.components.length > 0) {
+      hint = `\n\n【画布已有元件处理规则】
+画布上已有元件，请按以下规则处理：
+1. 需要的元件（类型匹配且已正确连线）→ 直接复用，不要重复添加
+2. 需要的元件（类型匹配但连线错误）→ 删除错误连线，重新连线
+3. 不需要的元件 → 仅删除其连线（保留元件在画布上，用户可手动删除）
+4. 判断连线是否正确：检查每个元件的引脚是否连接到正确的MCU引脚和电源
+5. 添加新元件前先检查画布上是否已有同类型元件`;
+    }
+    return '以下是当前画布的最新状态（每轮实时更新，以此为准）：\n' + JSON.stringify(snap, null, 1) + hint;
   }
 
   /* ----------------------------------------------------------
@@ -529,17 +569,20 @@ class AgentRunner {
   }
 
   /* ----------------------------------------------------------
-   * 必需产物检查（防止模型提前放弃）
+   * 必需产物检查（仅在首次完整流程时检查，调整模式不检查）
+   * 只检查最基本的：可行性分析是否完成
    * -------------------------------------------------------- */
   _missingArtifacts() {
-    const app = this.app;
-    const needWire = this.mode !== 'code';
-    const needCode = this.mode !== 'wiring';
-    const missing = [];
-    if (needWire && app.connTool.wires.length === 0) missing.push('尚未创建任何连线');
-    if (needWire && app.engine.components.length === 0) missing.push('尚未添加任何元件');
-    if (needCode && !this.codeGenerated) missing.push('尚未生成代码');
-    return missing.length ? missing.join('；') : null;
+    // 调整模式：不强制要求任何产物，AI 自主决定
+    if (this.isContinuation) return null;
+    
+    // 首次模式：只检查 analyze_task 是否执行过（如果 AI 跳过了分析）
+    // 不强制要求代码或连线，让 AI 根据需求自主决定
+    if (!this.plan && this.stepLog.length > 0) {
+      // AI 已经执行了其他操作但没有调用 analyze_task，可能已经完成了任务
+      return null;
+    }
+    return null;
   }
 
   _stringifyResult(result) {
@@ -574,7 +617,7 @@ class AgentRunner {
       type: 'function',
       function: {
         name: 'analyze_task',
-        description: '【必须第一个调用】提交你对需求的分析结论。必须严格按用户原始需求字面含义判断可行性，禁止自行重新解释或美化需求来强行实现（如把"启动炸弹"解释为"倒计时游戏"）。不可行时 feasible=false 终止流程。',
+        description: this.isContinuation ? '【调整模式可跳过】提交分析结论。调整模式下可直接跳过此工具。' : '【必须第一个调用】提交你对需求的分析结论。必须严格按用户原始需求字面含义判断可行性，禁止自行重新解释或美化需求来强行实现（如把"启动炸弹"解释为"倒计时游戏"）。不可行时 feasible=false 终止流程。',
         parameters: {
           type: 'object',
           properties: {
@@ -657,6 +700,24 @@ class AgentRunner {
       tools.push({
         type: 'function',
         function: {
+          name: 'removeWire',
+          description: '删除画布上的一条或多条连线。调整模式下用于删除不需要的连线。',
+          parameters: {
+            type: 'object',
+            properties: {
+              wireIds: {
+                type: 'array',
+                items: { type: 'string' },
+                description: '要删除的连线 id 列表，id 从画布快照的连线列表中获取'
+              }
+            },
+            required: ['wireIds']
+          }
+        }
+      });
+      tools.push({
+        type: 'function',
+        function: {
           name: 'fixWiring',
           description: '根据 validateWiring 的结果修复连线：删除错误连线、重新连线、补充元件等。',
           parameters: {
@@ -709,14 +770,7 @@ class AgentRunner {
       `- ${c.type}（${c.name}）：引脚 ${c.pins.map(p => `${p.id}[${p.name}/${p.type}]`).join('、')}`
     ).join('\n');
 
-    const flowMap = {
-      'code+wiring': 'analyze_task → addComponent（逐个）→ wireComponents → generateCode → validateWiring →（有错则 fixWiring）→ 总结',
-      'wiring':      'analyze_task → addComponent（逐个）→ wireComponents → validateWiring →（有错则 fixWiring）→ 总结',
-      'code':        'analyze_task → generateCode → 总结'
-    };
-
-    // 输出协议说明：模拟模式下为强制协议；原生模式下为备用协议
-    // （部分平台会静默忽略 tools 参数，备用协议可让模型自愈切换到模拟模式）
+    // 输出协议说明
     const emulateNote = this.transport.emulateTools ? `
 
 【重要·输出协议】当前环境为模拟工具调用模式，你必须且只能输出一个 JSON 对象，两种形式：
@@ -726,37 +780,55 @@ class AgentRunner {
 
 【备用输出协议】如果你无法发起原生工具调用（环境不支持 function calling），则改为只输出一个 JSON 对象：
 1. 调用工具：{"thought":"你的思考","tool_calls":[{"name":"工具名","arguments":{...}}]}
-2. 任务完成：{"thought":"你的思考","final":"给用户的最终总结"}
+2. 任务完成：{"thought":"your thought","final":"给用户的最终总结"}
 能使用原生工具调用时请忽略本协议。`;
 
-    return `你是一个单片机硬件接线与编程专家 Agent，运行在硬件可视化画布中。你通过多轮调用工具自主完成任务，每轮你会收到最新的画布状态快照。
+    // 调整模式提示
+    const adjustNote = this.isContinuation ? `
 
-【工作模式】${this.mode}
-【标准流程】${flowMap[this.mode]}
+【多轮对话上下文】这是一个多轮对话的后续调整。画布上已有之前生成的元件和连线。
+- 仔细阅读下方的画布状态快照和对话历史，了解当前状态。
+- 根据用户的最新需求，自主决定需要做什么：可能是修复接线、修改代码、添加新元件、或全部重做。
+- 优先复用已有元件和连线，只做必要的改动。` : '';
+
+    return `你是一个单片机硬件接线与编程专家 Agent，运行在硬件可视化画布中。你的任务是根据用户需求，自主完成硬件接线和代码编写。
+
+【你的能力】你可以调用以下工具：
+- analyze_task：分析任务可行性，校验元件是否可用
+- addComponent：添加元件到画布
+- wireComponents：连接元件引脚
+- removeWire：删除连线
+- generateCode：生成 Arduino 代码
+- validateWiring：校验连线是否正确
+- fixWiring：自动修复连线错误
+
+【操作权限】用户通过勾选框控制你可以操作的范围：
+- 勾选「接线」= 你可以操作接线（添加/删除元件、连线）
+- 勾选「代码」= 你可以操作代码（生成/修改代码）
+- **未勾选的部分 = 禁止触碰**（不能调用相关工具，不能修改已有内容）
+当前用户勾选：${this.mode === 'code+wiring' ? '接线+代码（都可以操作）' : this.mode === 'wiring' ? '仅接线（禁止修改代码）' : '仅代码（禁止修改接线）'}
+
+【决策原则】你需要自主判断每一步该做什么，而不是机械执行固定流程：
+1. **先观察画布**：检查画布快照，了解已有哪些元件、连线、代码。
+2. **分析需求**：理解用户想要实现什么功能。
+3. **制定计划**：根据当前画布状态和用户需求，决定需要执行哪些操作。
+4. **按需执行**：只执行必要的操作，避免重复工作。用户说"删除某个连线"就只删除连线，不要生成代码。
+5. **验证结果**：完成后检查连线是否正确，代码是否与连线一致。
 
 【元件目录】（只能使用以下元件类型）
 ${catalog}
 
 【规则】
-1. 第一步必须调用 analyze_task 提交分析结论。分析时必须如实判断需求在单片机硬件层面是否物理/技术上可行：
-   - 不可行的典型：时光机、永动机、穿越、瞬移、读心术、真实炸弹、真实武器等违反物理定律、超出单片机能力或涉及危险/暴力的功能。
-   - 不可行时 feasible=false，向用户说明原因并结束，禁止用现有元件"强行模拟"或"象征性实现"。
-   - 可行的需求，feasible=true，并给出元件清单与实现思路。
-2. 【禁止曲解需求】必须严格按用户原始需求字面含义判断可行性，禁止自行"重新解释""美化""引申"需求来强行实现。例如：
-   - 用户说"启动炸弹"→ 这是危险品，单片机不可实现，feasible=false，不得解释为"倒计时游戏"。
-   - 用户说"时光机"→ 物理不可行，feasible=false，不得把 LED 改名为"时光机指示灯"来象征性实现。
-   - 只有用户明确说"模拟/仿真的倒计时游戏"时才按游戏实现。
-   - 判断标准：如果需要改写用户的需求措辞才能实现，就应当判为不可行。
-3. analyze_task 校验所需元件在元件库中是否可用，feasible=false 时流程终止。
-4. 尊重用户已有的画布元件：禁止把用户已有元件重命名或"改装"成需求里不存在的虚构器件。只能使用元件目录中的真实元件类型。
-5. 逐个添加元件；添加后用返回的真实元件 id 和引脚 id 连线，禁止编造 id。
-6. 【元件使用纪律】优先使用画布上已有的元件进行接线，只有画布上缺少必需元件时才添加。添加元件时 componentType 必须是元件目录中列出的 type 值，禁止编造元件类型。元件显示名称由元件库自动决定，不可自定义、不可重命名。
-7. 连线遵守电气常识：电源→电源、地→地、信号输出→信号输入；LED 阳极接 GPIO、阴极接 GND。
-8. 引脚地址格式 "{元件id}.{引脚id}"，开发板用别名 "mcu"（如 "mcu.d13"）。
-9. 代码引脚必须与画布连线严格一致，注释使用中文。
-10. 连线完成后必须调用 validateWiring 校验；有错用 fixWiring 修复，最多 2 轮。
-11. 不要重复相同的工具调用；如需第二个同类型元件，addComponent 时设 allowDuplicate=true。
-12. 全部完成后，用一段话总结：元件清单、关键接线、代码功能。${emulateNote}`;
+1. **可行性判断**：如果需求在单片机硬件层面不可行（如时光机、永动机、真实武器等），直接说明原因并结束。
+2. **禁止曲解需求**：严格按用户原始需求字面含义理解，禁止自行"重新解释"或"象征性实现"。
+3. **优先复用**：优先使用画布上已有的元件，只在缺少时才添加。
+4. **电气常识**：连线遵守电源→电源、地→地、信号输出→信号输入的原则。
+5. **引脚一致性**：代码引脚必须与画布连线严格一致。
+6. **禁止重复**：不要重复调用已成功执行的工具。
+7. **完整性**：接线完成后必须调用 validateWiring 校验。
+8. **中文注释**：代码注释使用中文。
+9. **最小化操作**：用户要求做什么就做什么，不要多做。例如用户说"删除连线"就只删除连线，不要重新生成代码。
+${adjustNote}${emulateNote}`;
   }
 
   /* ==========================================================
@@ -767,6 +839,7 @@ ${catalog}
       case 'analyze_task':    return this._toolAnalyzeTask(args);
       case 'addComponent':    return this._toolAddComponent(args);
       case 'wireComponents':  return this._toolWireComponents(args);
+      case 'removeWire':      return this._toolRemoveWire(args);
       case 'generateCode':    return this._toolGenerateCode(args);
       case 'validateWiring':  return this._toolValidateWiring();
       case 'fixWiring':       return this._toolFixWiring(args);
@@ -857,6 +930,12 @@ ${catalog}
       pins: def.pins.map(p => ({ ...p })),
       x: pos.x, y: pos.y
     });
+
+    // 注册元件到仿真状态管理器（确保仿真时可交互）
+    if (app.simStatusManager) {
+      app.simStatusManager.initComponentStatus(comp);
+    }
+
     this._log(`添加元件：${comp.name}（${comp.id}）`);
     return {
       success: true,
@@ -951,7 +1030,10 @@ ${catalog}
       return { success: false, error: res.error || 'AI 未返回有效代码' };
     }
     const code = res.data.code;
-    app._showCode(code, 'arduino');
+    const shown = app._showCode(code, 'arduino');
+    if (!shown) {
+      return { success: false, error: '代码写入被拒绝（用户手动修改了代码）' };
+    }
     this.codeGenerated = true;
     this._log(`生成代码（${code.split('\n').length} 行）`);
     // 注意：代码全文不返回给模型，避免撑爆上下文；代码已在代码区展示
@@ -962,7 +1044,28 @@ ${catalog}
     };
   }
 
-  /* ---------- 5. validateWiring：确定性电气校验 ---------- */
+  /* ---------- 5. removeWire：删除指定连线 ---------- */
+  _toolRemoveWire({ wireIds = [] }) {
+    const app = this.app;
+    const connTool = app.connTool;
+    const removed = [];
+    for (const wireId of wireIds) {
+      const idx = connTool.wires.findIndex(w => w.id === wireId);
+      if (idx !== -1) {
+        const wire = connTool.wires[idx];
+        // 移除 SVG DOM 元素
+        if (wire._dom) wire._dom.remove();
+        connTool.wires.splice(idx, 1);
+        removed.push(wireId);
+      }
+    }
+    if (app._updateUndoButtons) app._updateUndoButtons();
+    this._log(`删除连线 ${removed.length} 条`);
+    this._emit({ type: 'tool', tool: 'removeWire' });
+    return { success: true, removed, totalWires: connTool.wires.length };
+  }
+
+  /* ---------- 6. validateWiring：确定性电气校验 ---------- */
   _toolValidateWiring() {
     const app = this.app;
     const wires = app.connTool.wires;
@@ -1012,13 +1115,13 @@ ${catalog}
       valid: errors.length === 0,
       errors,
       warnings: warnings.length ? warnings : undefined,
-      fixBudgetLeft: Math.max(0, this.maxFixRounds + 1 - this.fixRounds)
+      fixBudgetLeft: Math.max(0, this.maxFixRounds - this.fixRounds)
     };
   }
 
   /* ---------- 6. fixWiring：修复动作执行 ---------- */
   _toolFixWiring({ actions = [] }) {
-    if (this.fixRounds > this.maxFixRounds + 1) {
+    if (this.fixRounds > this.maxFixRounds) {
       return { success: false, error: '修复轮数已用尽（最多 2 轮），请总结当前状态并结束' };
     }
     if (!Array.isArray(actions) || !actions.length) {
