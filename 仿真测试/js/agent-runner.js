@@ -740,6 +740,14 @@ class AgentRunner {
           }
         }
       });
+      tools.push({
+        type: 'function',
+        function: {
+          name: 'updateComponentPositions',
+          description: '智能布局元件位置。接线完成后调用，将元件移动到合理位置便于用户观看。规则：元件根据连线的单片机引脚位置自动排列到单片机对应侧，避免重叠。在生成代码前调用。',
+          parameters: { type: 'object', properties: {} }
+        }
+      });
     }
 
     if (needCode) {
@@ -828,6 +836,7 @@ ${catalog}
 7. **完整性**：接线完成后必须调用 validateWiring 校验。
 8. **中文注释**：代码注释使用中文。
 9. **最小化操作**：用户要求做什么就做什么，不要多做。例如用户说"删除连线"就只删除连线，不要重新生成代码。
+10. **智能布局**：接线完成后调用 updateComponentPositions 将元件移动到单片机对应侧，便于用户观看。在生成代码前调用。
 ${adjustNote}${emulateNote}`;
   }
 
@@ -843,6 +852,7 @@ ${adjustNote}${emulateNote}`;
       case 'generateCode':    return this._toolGenerateCode(args);
       case 'validateWiring':  return this._toolValidateWiring();
       case 'fixWiring':       return this._toolFixWiring(args);
+      case 'updateComponentPositions': return this._toolUpdateComponentPositions();
       default:                return { success: false, error: `未知工具：${name}` };
     }
   }
@@ -1169,6 +1179,301 @@ ${adjustNote}${emulateNote}`;
 
     this._log(`修复连线：${results.filter(r => r.status === 'ok').length}/${results.length} 个动作成功`);
     return { success: results.every(r => r.status === 'ok'), results };
+  }
+
+  /* ---------- 7. updateComponentPositions：智能布局元件位置 ---------- */
+  _toolUpdateComponentPositions() {
+    const app = this.app;
+    const board = app.engine.boards[0];
+    if (!board) return { success: false, error: '画布上没有开发板' };
+    
+    const components = app.engine.components;
+    if (components.length === 0) return { success: true, message: '没有元件需要移动' };
+    
+    const wires = app.connTool ? app.connTool.wires : [];
+    if (wires.length === 0) return { success: true, message: '没有连线，跳过布局' };
+    
+    // 开发板位置和引脚信息
+    const boardPins = board.pins || [];
+    
+    // 单片机引脚分组配置
+    const boardType = board.type || 'arduino_uno';
+    const pinGroups = this._getBoardPinGroups(boardType);
+    
+    // 分析每个元件的布局策略
+    const layoutPlan = [];
+    
+    components.forEach(comp => {
+      // 获取元件引脚的 side 属性
+      const compPins = comp.pins || [];
+      const hasLeftPins = compPins.some(p => p.side === 'left');
+      const hasRightPins = compPins.some(p => p.side === 'right');
+      
+      // 元件引脚在哪一侧
+      const compSide = hasLeftPins ? 'left' : (hasRightPins ? 'right' : 'right'); // 默认右侧
+      
+      // 找到该元件连接到单片机的所有引脚
+      const compWires = wires.filter(w => {
+        const fromObj = app.engine.findObj(w.from.objId);
+        const toObj = app.engine.findObj(w.to.objId);
+        return (fromObj?.id === comp.id) || (toObj?.id === comp.id);
+      });
+      
+      if (compWires.length === 0) return;
+      
+      // 统计连接到单片机左侧和右侧的引脚数量
+      let leftCount = 0;
+      let rightCount = 0;
+      let mainBoardPin = null; // 主要连接的单片机引脚（用于位置参考）
+      
+      compWires.forEach(w => {
+        const fromObj = app.engine.findObj(w.from.objId);
+        const toObj = app.engine.findObj(w.to.objId);
+        
+        let boardPin = null;
+        if (fromObj?.id === board.id) {
+          boardPin = boardPins.find(p => p.id === w.from.pinId);
+        } else if (toObj?.id === board.id) {
+          boardPin = boardPins.find(p => p.id === w.to.pinId);
+        }
+        
+        if (boardPin) {
+          const pinName = boardPin.name.toLowerCase();
+          
+          // 只统计信号引脚，忽略电源引脚（GND, VCC, 5V, 3.3V, VIN, AREF）
+          const isPowerPin = pinName.includes('gnd') || pinName.includes('vcc') || 
+                            pinName.includes('5v') || pinName.includes('3.3v') || 
+                            pinName.includes('vin') || pinName.includes('aref');
+          
+          if (isPowerPin) return; // 跳过电源引脚
+          
+          let isLeftPin = false;
+          
+          if (pinGroups.left && pinGroups.left.length > 0) {
+            isLeftPin = pinGroups.left.some(pattern => pinName.startsWith(pattern));
+          } else {
+            isLeftPin = pinName.startsWith('a') || 
+                       (pinName.startsWith('d') && parseInt(pinName.substring(1)) <= 7);
+          }
+          
+          if (isLeftPin) {
+            leftCount++;
+            if (!mainBoardPin) mainBoardPin = boardPin;
+          } else {
+            rightCount++;
+            if (!mainBoardPin) mainBoardPin = boardPin;
+          }
+        }
+      });
+      
+      // 确定单片机连接侧（只看信号引脚）
+      const boardSide = leftCount > rightCount ? 'left' : (rightCount > leftCount ? 'right' : 'left');
+      
+      // 根据规则决定布局策略
+      // 规则1: 元件右，单片机左 → 移动到单片机左侧
+      // 规则2: 元件左，单片机右 → 移动到单片机右侧
+      // 规则3: 元件右，单片机右 → 移动到单片机下方右侧
+      // 规则4: 元件左，单片机左 → 移动到单片机下方左侧
+      // 规则5: 元件右，单片机左+右 → 移动到单片机下方，按接入多的一侧
+      
+      let targetZone = 'below'; // 'left', 'right', 'below'
+      
+      if (compSide === 'right' && boardSide === 'left') {
+        targetZone = 'left';
+      } else if (compSide === 'left' && boardSide === 'right') {
+        targetZone = 'right';
+      } else if (compSide === 'right' && boardSide === 'right') {
+        targetZone = 'below-right';
+      } else if (compSide === 'left' && boardSide === 'left') {
+        targetZone = 'below-left';
+      } else {
+        // 混合情况：按接入多的一侧
+        targetZone = boardSide === 'left' ? 'below-left' : 'below-right';
+      }
+      
+      layoutPlan.push({
+        component: comp,
+        compSide,
+        boardSide,
+        targetZone,
+        mainBoardPin,
+        leftCount,
+        rightCount
+      });
+    });
+    
+    // 按目标区域分组
+    const leftZone = layoutPlan.filter(p => p.targetZone === 'left');
+    const rightZone = layoutPlan.filter(p => p.targetZone === 'right');
+    const belowLeftZone = layoutPlan.filter(p => p.targetZone === 'below-left');
+    const belowRightZone = layoutPlan.filter(p => p.targetZone === 'below-right');
+    
+    // 布局参数
+    const GRID_SIZE = 80;
+    const MARGIN = 60;
+    
+    // 左侧区域布局（单片机左侧）
+    leftZone.forEach((plan, idx) => {
+      const comp = plan.component;
+      const targetX = board.x - MARGIN - comp.width;
+      const targetY = board.y + idx * GRID_SIZE;
+      
+      const finalPos = this._findNonOverlappingPosition(
+        targetX, targetY, comp.width, comp.height, components, comp.id
+      );
+      this._updateComponentPosition(comp, finalPos.x, finalPos.y);
+    });
+    
+    // 右侧区域布局（单片机右侧）
+    rightZone.forEach((plan, idx) => {
+      const comp = plan.component;
+      const targetX = board.x + board.width + MARGIN;
+      const targetY = board.y + idx * GRID_SIZE;
+      
+      const finalPos = this._findNonOverlappingPosition(
+        targetX, targetY, comp.width, comp.height, components, comp.id
+      );
+      this._updateComponentPosition(comp, finalPos.x, finalPos.y);
+    });
+    
+    // 下方左侧区域布局（单片机下方左侧）
+    belowLeftZone.forEach((plan, idx) => {
+      const comp = plan.component;
+      const targetX = board.x + idx * GRID_SIZE;
+      const targetY = board.y + board.height + MARGIN;
+      
+      const finalPos = this._findNonOverlappingPosition(
+        targetX, targetY, comp.width, comp.height, components, comp.id
+      );
+      this._updateComponentPosition(comp, finalPos.x, finalPos.y);
+    });
+    
+    // 下方右侧区域布局（单片机下方右侧）
+    belowRightZone.forEach((plan, idx) => {
+      const comp = plan.component;
+      const targetX = board.x + board.width / 2 + idx * GRID_SIZE;
+      const targetY = board.y + board.height + MARGIN;
+      
+      const finalPos = this._findNonOverlappingPosition(
+        targetX, targetY, comp.width, comp.height, components, comp.id
+      );
+      this._updateComponentPosition(comp, finalPos.x, finalPos.y);
+    });
+    
+    // 重新渲染画布和连线
+    app.engine.render();
+    if (app.connTool && app.connTool.refreshAllWires) {
+      app.connTool.refreshAllWires();
+    }
+    
+    const movedCount = layoutPlan.length;
+    this._log(`元件布局完成：${movedCount} 个元件已移动`);
+    
+    return {
+      success: true,
+      message: `已将 ${movedCount} 个元件移动到合适位置`,
+      moved: movedCount,
+      layout: {
+        left: leftZone.length,
+        right: rightZone.length,
+        belowLeft: belowLeftZone.length,
+        belowRight: belowRightZone.length
+      }
+    };
+  }
+
+  /** 更新元件位置（同时更新数据和DOM） */
+  _updateComponentPosition(component, x, y) {
+    component.x = x;
+    component.y = y;
+    
+    if (component._dom) {
+      const scale = component._scale || 1;
+      component._dom.setAttribute('transform', `translate(${x},${y}) scale(${scale})`);
+    }
+  }
+
+  /** 查找不重叠的位置 */
+  _findNonOverlappingPosition(targetX, targetY, width, height, components, excludeId) {
+    const PADDING = 20;
+    let x = targetX;
+    let y = targetY;
+    let attempts = 0;
+    const maxAttempts = 50;
+    
+    while (attempts < maxAttempts) {
+      let overlapping = false;
+      
+      for (const comp of components) {
+        if (comp.id === excludeId) continue;
+        
+        // 检查矩形重叠
+        if (x < comp.x + comp.width + PADDING &&
+            x + width + PADDING > comp.x &&
+            y < comp.y + comp.height + PADDING &&
+            y + height + PADDING > comp.y) {
+          overlapping = true;
+          break;
+        }
+      }
+      
+      if (!overlapping) {
+        return { x, y };
+      }
+      
+      // 重叠时向下移动
+      y += height + PADDING;
+      attempts++;
+    }
+    
+    // 如果找不到合适位置，返回原位置
+    return { x: targetX, y: targetY };
+  }
+
+  /** 获取单片机引脚分组配置 */
+  _getBoardPinGroups(boardType) {
+    const configs = {
+      // Arduino Uno: 左侧 A0-A5, D0-D7；右侧 D8-D13, Power
+      'arduino_uno': {
+        left: ['a', 'd0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'],
+        right: ['d8', 'd9', 'd10', 'd11', 'd12', 'd13', '5v', '3.3v', 'gnd', 'vin', 'aref']
+      },
+      // Arduino Nano: 与 Uno 类似
+      'arduino_nano': {
+        left: ['a', 'd0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'],
+        right: ['d8', 'd9', 'd10', 'd11', 'd12', 'd13', '5v', '3.3v', 'gnd', 'vin', 'aref']
+      },
+      // ESP32: 左侧 GPIO0-15；右侧 GPIO16-39, Power
+      'esp32': {
+        left: ['gpio0', 'gpio1', 'gpio2', 'gpio3', 'gpio4', 'gpio5', 'gpio6', 'gpio7', 
+               'gpio8', 'gpio9', 'gpio10', 'gpio11', 'gpio12', 'gpio13', 'gpio14', 'gpio15'],
+        right: ['gpio16', 'gpio17', 'gpio18', 'gpio19', 'gpio21', 'gpio22', 'gpio23', 
+                'gpio25', 'gpio26', 'gpio27', 'gpio32', 'gpio33', 'gpio34', 'gpio35', 
+                'gpio36', 'gpio39', '3v3', 'gnd', 'vin', '5v']
+      },
+      // ESP8266: 左侧 GPIO0-7；右侧 GPIO8-16, Power
+      'esp8266': {
+        left: ['gpio0', 'gpio1', 'gpio2', 'gpio3', 'gpio4', 'gpio5', 'gpio6', 'gpio7'],
+        right: ['gpio8', 'gpio9', 'gpio10', 'gpio11', 'gpio12', 'gpio13', 'gpio14', 'gpio15', 'gpio16',
+                '3v3', 'gnd', 'vin', '5v']
+      },
+      // STM32F103: 左侧 PA0-PA7；右侧 PA8-PA15, PB0-PB15, Power
+      'stm32f103': {
+        left: ['pa0', 'pa1', 'pa2', 'pa3', 'pa4', 'pa5', 'pa6', 'pa7'],
+        right: ['pa8', 'pa9', 'pa10', 'pa11', 'pa12', 'pa13', 'pa14', 'pa15',
+                'pb0', 'pb1', 'pb2', 'pb3', 'pb4', 'pb5', 'pb6', 'pb7', 'pb8', 'pb9', 'pb10', 'pb11', 'pb12', 'pb13', 'pb14', 'pb15',
+                '3v3', 'gnd', '5v']
+      },
+      // RP2040: 左侧 GP0-GP15；右侧 GP16-GP28, Power
+      'rp2040': {
+        left: ['gp0', 'gp1', 'gp2', 'gp3', 'gp4', 'gp5', 'gp6', 'gp7',
+               'gp8', 'gp9', 'gp10', 'gp11', 'gp12', 'gp13', 'gp14', 'gp15'],
+        right: ['gp16', 'gp17', 'gp18', 'gp19', 'gp20', 'gp21', 'gp22', 'gp26', 'gp27', 'gp28',
+                '3v3', 'gnd', '5v', 'vsys']
+      }
+    };
+    
+    return configs[boardType] || configs['arduino_uno']; // 默认使用 Arduino Uno
   }
 
   /* ==========================================================

@@ -142,8 +142,24 @@ class CanvasEngine {
     // 滚轮缩放（围绕鼠标点）
     this.svg.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const factor = e.deltaY > 0 ? 0.9 : 1.1;
       const rect = this.svg.getBoundingClientRect();
+      
+      // Ctrl + 滚轮：缩放选中的元件
+      if (e.ctrlKey && this.selected) {
+        const factor = e.deltaY > 0 ? 0.9 : 1.1;
+        const obj = this.selected;
+        const newScale = Math.max(0.3, Math.min(3, (obj._scale || 1) * factor));
+        obj._scale = newScale;
+        if (obj._dom) {
+          obj._dom.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${newScale})`);
+        }
+        // 触发连线更新
+        if (this.onComponentMoveCallback) this.onComponentMoveCallback(obj);
+        return;
+      }
+      
+      // 普通滚轮：缩放画布
+      const factor = e.deltaY > 0 ? 0.9 : 1.1;
       this.zoomAt(e.clientX - rect.left, e.clientY - rect.top, factor);
     });
 
@@ -414,15 +430,6 @@ class CanvasEngine {
   _bindObjectInteraction(g, obj) {
     let dragging = false;
     let startMouse = null, startPos = null;
-    // 滚轮缩放：在元件上滚动只缩放该元件，不影响画布
-    g.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const factor = e.deltaY > 0 ? 0.9 : 1.1;
-      const newScale = Math.max(0.3, Math.min(3, (obj._scale || 1) * factor));
-      obj._scale = newScale;
-      g.setAttribute('transform', `translate(${obj.x},${obj.y}) scale(${newScale})`);
-    }, { passive: false });
     // 右键上下文菜单
     g.addEventListener('contextmenu', (e) => {
       e.preventDefault();
