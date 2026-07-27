@@ -415,6 +415,13 @@ class AppController {
       el.value = '';
       el.className = 'code-box empty';
       el.focus();
+      // 同时清除 localStorage 中保存的代码，防止刷新页面后恢复
+      try {
+        localStorage.removeItem('hw_saved_code');
+        localStorage.removeItem('hw_saved_code_time');
+        this._savedCodeSnapshot = '';
+        this._codeDirty = false;
+      } catch (e) { /* 忽略清除失败 */ }
     });
     // 代码输入框：输入时移除empty样式
     document.getElementById('code-output').addEventListener('input', (e) => {
